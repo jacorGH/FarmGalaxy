@@ -220,13 +220,14 @@
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new V3(p[0], p[1], p[2])));
     steps = steps || pts.length * 3;
     seg = seg || 7;
+    const wide = typeof r0 === 'function' ? r0 : (t) => lerp(r0, r1 === undefined ? r0 : r1, t);
     const g = new THREE.TubeGeometry(curve, steps, 1, seg, false),
       p = g.attributes.position,
       v = new V3(),
       c = new V3();
     for (let i = 0; i <= steps; i++) {
       const t = i / steps,
-        r = lerp(r0, r1 === undefined ? r0 : r1, t);
+        r = wide(t);
       curve.getPointAt(t, c);
       for (let j = 0; j <= seg; j++) {
         const k = i * (seg + 1) + j;
@@ -234,7 +235,13 @@
         p.setXYZ(k, v.x, v.y, v.z);
       }
     }
-    g.userData.ends = [curve.getPointAt(0, new V3()), curve.getPointAt(1, new V3()), r0, r1 === undefined ? r0 : r1];
+    g.userData.ends = [curve.getPointAt(0, new V3()), curve.getPointAt(1, new V3()), wide(0), wide(1)];
+    return g;
+  };
+  // A lock of hair: swells right after its root and runs out to a point. Closed at both ends, so it needs no caps.
+  S.lock = function (pts, r) {
+    const g = S.tube(pts, (t) => r * (0.04 + 0.96 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.8)), 0, 6, 8);
+    g.userData.ends = null;
     return g;
   };
 

@@ -2,7 +2,7 @@
 (function (GF) {
   'use strict';
 
-  GF.VERSION = '2.1.0';
+  GF.VERSION = '2.1.1';
 
   const TAU = Math.PI * 2;
   const V3 = THREE.Vector3;

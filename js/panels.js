@@ -576,7 +576,10 @@
       .join('')}</div>`;
   const nameBox = (v, save) =>
     `<div style="display:flex;gap:9px"><input class="field" id="pet-name" maxlength="14" value="${esc(v)}" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name">${save}</div>`;
-  let pup = { coat: 'sheepdog', name: '' };
+  // `auto` is the last name the game came up with. A name you typed yourself stays when you try another coat.
+  const newPup = () => ({ coat: D.PETS.dog.first, name: '', auto: '' });
+  let pup = newPup();
+  const suggest = (coat) => (pup.name = pup.auto = (coat && D.PETS.dog.coats[coat].called) || GF.pets.name());
   const typed = () => {
     const i = document.getElementById('pet-name');
     return i ? i.value.trim() : '';
@@ -586,7 +589,7 @@
       UI.close();
       return;
     }
-    if (!pup.name) pup.name = GF.pets.name();
+    if (!pup.name) suggest(pup.coat);
     UI.sheet({
       id: 'adopt',
       title: 'Hello there!',
@@ -595,14 +598,17 @@
     });
   };
   DO.pupcoat = (k) => {
+    const list = D.PETS.dog.coats,
+      was = list[pup.coat];
     pup.name = typed() || pup.name;
+    if (pup.name === pup.auto && (list[k].called || pup.name === was.called)) suggest(k);
     pup.coat = k;
     GF.sfx('tick');
     PN.again();
   };
   DO.pupname = () => {
     const was = typed();
-    for (let i = 0; i < 9 && (pup.name === was || !i); i++) pup.name = GF.pets.name();
+    for (let i = 0; i < 9 && (pup.name === was || !i); i++) suggest();
     GF.sfx('tick');
     PN.again();
   };
@@ -610,7 +616,7 @@
     pup.name = typed() || pup.name;
     UI.close();
     act.call('adopt', { kind: 'dog', coat: pup.coat, name: pup.name });
-    pup = { coat: 'sheepdog', name: '' };
+    pup = newPup();
   };
   PN.pet = function (id) {
     const i = +id,
@@ -794,7 +800,7 @@
           'Pet, feed and brush your sheep. Happy pairs have lambs, and different breeds can make something new.'
         ],
         [
-          'dogface_sheepdog',
+          'dogface_' + D.PETS.dog.first,
           'Your dog',
           'A pup turns up at your door on day 3. It follows you everywhere, even through the sky. Tap it to play fetch, give it a fish, or round up loose sheep into the nearest pen.'
         ],

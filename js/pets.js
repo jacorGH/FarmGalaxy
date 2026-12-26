@@ -19,6 +19,7 @@
     _n = new V3(),
     _h = new V3(),
     _p = new V3(),
+    _was = new V3(),
     _s = new V3(),
     _q = new THREE.Quaternion(),
     _lq = new THREE.Quaternion(),
@@ -32,7 +33,7 @@
     job = null; // the sheep being rounded up
 
   // ---------- who they are ----------
-  const info = (N.info = (e) => S.pets[e.i] || { name: 'Pup', coat: 'sheepdog', love: 0 });
+  const info = (N.info = (e) => S.pets[e.i] || { name: 'Pup', coat: D.PETS.dog.first, love: 0 });
   N.coat = (e) => {
     const l = D.PETS[e.kind].coats,
       c = info(e).coat;
@@ -49,7 +50,7 @@
     e.f = GF.tangents(e.dir)[0].clone();
     e.vis = e.pos.clone();
     e.vq = GF.stand(e.dir, e.f, new THREE.Quaternion());
-    e.col = D.PETS[e.kind].coats[o.stray ? 'sheepdog' : N.coat(e)].top;
+    e.col = D.PETS[e.kind].coats[o.stray ? D.PETS[e.kind].first : N.coat(e)].top;
     return Object.assign(e, {
       mode: 'follow',
       want: '',
@@ -81,10 +82,13 @@
       rest: 0
     });
   }
+  const wide = (x) => x.solid * (x.type === 'prop' ? x.s : 1), // how far something solid reaches
+    clear = (w, d, gap) => !w.ents.some((x) => x.solid && away(x.dir, d, w) < wide(x) + (gap || 0.4)),
+    free = (w, d) => !w.basinAt(d, 0.1) && clear(w, d);
   const near = (w, dir, a, far) => {
     for (let i = 0; i < 10; i++) {
       const d = T.step(w, dir, a + (i ? rand(-1.4, 1.4) : 0), far + i * 0.1);
-      if (!w.basinAt(d, 0.1) && !w.ents.some((x) => x.solid && away(x.dir, d, w) < x.solid + 0.4)) return d;
+      if (free(w, d)) return d;
     }
     return T.step(w, dir, a, far);
   };
@@ -116,6 +120,7 @@
       e.w = w;
       w.ents.push(e);
     }
+    e.show = null;
     e.dir.copy(dir).normalize();
     GF.flatten(e.f, e.dir);
     if (e.f.lengthSq() < 1e-6) GF.tangents(e.dir, e.f);
@@ -190,6 +195,7 @@
     if (at) moveTo(e, at.w, at.dir);
     e.digAt = S.time + 0.5; // the first present comes soon
     e.joy = 2;
+    e.hid = 0.5; // and out from behind you at once
     GF.track('pets');
     GF.sfx('fanfare');
     GF.sheep.cheer(e, 9);
@@ -294,7 +300,7 @@
   };
 
   // ---------- getting about ----------
-  // Runs towards a place, round solid things. Returns how far is left.
+  // Runs towards a place, round solid things, and hops over them when that gets it nowhere. Returns how far is left.
   function go(e, to, sp, dt) {
     const w = e.w;
     _v.copy(to).sub(e.dir);
@@ -306,17 +312,26 @@
     if (e.f.dot(_v) < -0.95) e.f.applyAxisAngle(e.dir, 0.5);
     e.f.lerp(_v, 1 - Math.exp(-dt * 10));
     GF.flatten(e.f, e.dir).normalize();
-    const k = clamp(0.35 + e.f.dot(_v) * 0.65, 0.12, 1); // a little slower in the turns
-    GF.walkDir(e.dir, e.f, Math.min(sp * k * dt, d), w.r, e.dir);
-    for (const x of w.ents) {
-      if (!x.solid) continue;
-      const min = x.solid * (x.type === 'prop' ? x.s : 1) + 0.34,
-        a = away(x.dir, e.dir, w);
-      if (a >= min) continue;
-      _u.copy(e.dir).sub(x.dir);
-      GF.flatten(_u, x.dir);
-      if (_u.lengthSq() < 1e-9) _u.copy(e.f);
-      GF.walkDir(x.dir, _u.normalize(), min, w.r, e.dir);
+    const k = clamp(0.35 + e.f.dot(_v) * 0.65, 0.12, 1), // a little slower in the turns
+      pace = Math.min(sp * k * dt, d);
+    _was.copy(e.dir);
+    GF.walkDir(e.dir, e.f, pace, w.r, e.dir);
+    e.over = Math.max(0, (e.over || 0) - dt);
+    if (!e.over)
+      for (const x of w.ents) {
+        if (!x.solid) continue;
+        const min = wide(x) + 0.34;
+        if (away(x.dir, e.dir, w) >= min) continue;
+        _u.copy(e.dir).sub(x.dir);
+        GF.flatten(_u, x.dir);
+        if (_u.lengthSq() < 1e-9) _u.copy(e.f);
+        GF.walkDir(x.dir, _u.normalize(), min, w.r, e.dir);
+      }
+    e.jam = away(_was, e.dir, w) < pace * 0.3 ? (e.jam || 0) + dt : 0;
+    if (e.jam > 0.3) {
+      e.jam = 0;
+      e.over = 0.5;
+      if (e.y <= 0) e.vy = 6.5;
     }
     GF.flatten(e.f, e.dir).normalize();
     e.sp = sp * k;
@@ -333,7 +348,7 @@
     if (toy && toy.e === e) toy = null;
     if (job && job.e === e) stopJob();
     e.dig = 0;
-    e.spot = null;
+    e.spot = e.show = null;
     if (e.mode !== 'leap') e.mode = 'follow';
   }
   // Flies with you, just below, where you can see it.
@@ -360,6 +375,22 @@
   // A pet flying beside you catches stardust, just like the sheep.
   N.catcher = (p) => N.list.find((e) => e.mode === 'leap' && e.lp && e.lp.with > 0.9 && e.vis.distanceTo(p) < 1.7);
 
+  // Is it out of sight behind you? Then a place beside you where the camera can see it, otherwise nothing.
+  function inSight(e) {
+    const w = e.w;
+    _n.copy(G.camera.position).sub(P.pos); // from you to the camera
+    GF.flatten(_n, P.dir);
+    _u.copy(e.vis).sub(P.pos);
+    GF.flatten(_u, P.dir);
+    if (_n.lengthSq() < 1e-6 || _u.dot(_n.normalize()) > -0.25 || _u.lengthSq() > 16) return null;
+    const x = _p.crossVectors(_n, _u).dot(P.dir);
+    if (Math.abs(x) > 0.6) return null;
+    for (const a of [1.45, -1.45, 1.1, -1.1, 0.7, -0.7]) {
+      const d = GF.walkDir(P.dir, _v.copy(_n).applyAxisAngle(P.dir, x < 0 ? -a : a), Math.min(1.45, w.r * 0.5), w.r);
+      if (free(w, d)) return d;
+    }
+    return null;
+  }
   function follow(e, dt) {
     if (P.leap) return;
     if (e.w !== P.w) {
@@ -374,10 +405,32 @@
       e.sideT = rand(6, 14);
     }
     // a place beside you and a little behind
-    _n.copy(P.face).applyAxisAngle(P.dir, e.side * (v > 2 ? 2.3 : 1.75) + e.i);
-    GF.walkDir(P.dir, _n, Math.min(v > 2 ? 1.75 : 1.65, w.r * 0.5), w.r, _p);
-    const d = away(e.dir, _p, w),
-      toYouNow = away(e.dir, P.dir, w);
+    const beside = () => {
+      _n.copy(P.face).applyAxisAngle(P.dir, e.side * (v > 2 ? 2.3 : 1.75) + e.i);
+      GF.walkDir(P.dir, _n, Math.min(v > 2 ? 1.75 : 1.65, w.r * 0.5), w.r, _p);
+      return v > 1 || clear(w, _p, 0.3);
+    };
+    let room = beside();
+    if (!room) {
+      // something is standing there: the other side, then
+      e.side = -e.side;
+      room = beside();
+    }
+    const toYouNow = away(e.dir, P.dir, w),
+      d = room || toYouNow > 3 ? away(e.dir, _p, w) : 0;
+    if (v > 0.6) e.show = null;
+    if (e.show) {
+      // out from behind you
+      e.want = '';
+      if (go(e, e.show, 4.6, dt) < 0.12 || (e.showT -= dt) <= 0) {
+        e.show = null;
+        e.running = false;
+        e.want = 'sit';
+        e.still = 1.3;
+      }
+      look(e, e.show ? null : P.pos, dt);
+      return;
+    }
     if (!e.running && d > (v > 1 ? 0.9 : 1.9) && toYouNow > 1.1) e.running = true;
     if (e.running) {
       if (d < 0.3 || (v < 1 && toYouNow < 1.5)) e.running = false;
@@ -395,6 +448,13 @@
         GF.flatten(_u, e.dir);
         if (_u.lengthSq() > 1e-9) GF.walkDir(e.dir, _u.normalize(), dt * 1.6, w.r, e.dir);
       }
+    }
+    // nobody can see it behind your back, so it does not stay there
+    e.hid = !e.running && v < 0.3 && e.want !== 'sleep' && !F.on && !GF.ui.ringOpen() && inSight(e) ? (e.hid || 0) + dt : 0;
+    if (e.hid > 0.7) {
+      e.hid = 0;
+      e.show = inSight(e);
+      e.showT = 2;
     }
     // hops when you jump
     if (e.up && !P.onGround && e.y <= 0 && chance(0.7)) e.vy = 7.5;
@@ -426,7 +486,7 @@
     else if (e.next <= 0) {
       e.next = 0;
       e.spot = T.step(w, _n, rand(TAU), rand(0.3, 3.2));
-      if (w.basinAt(e.spot, 0.1)) e.spot = null;
+      if (!free(w, e.spot)) e.spot = null;
     }
     const close = P.w === w && !P.leap && away(P.dir, e.dir, w) < 7;
     if (close && !e.saw) {
@@ -487,7 +547,7 @@
     for (const a of [0, 0.3, -0.3, 0.6, -0.6, 1, -1]) {
       const h = P.face.clone().applyAxisAngle(P.dir, a),
         d = GF.walkDir(P.dir, h, far, w.r);
-      if (!w.ents.some((x) => x.solid && away(x.dir, d, w) < x.solid + 0.5)) {
+      if (clear(w, d, 0.5)) {
         f.copy(h);
         break;
       }
@@ -538,15 +598,16 @@
       look(e, null, dt);
       return;
     }
-    const d =
-      b.t < 0.3
-        ? 9
-        : go(
-            e,
-            GF.walkDir(P.dir, _n.copy(P.face).applyAxisAngle(P.dir, e.side * 1.05), 1.6, b.w.r).clone(),
-            Math.max(6.8, (P.speed || 0) * 1.15),
-            dt
-          );
+    // brings it to the first free place in front of you
+    let to = null;
+    for (const a of [1.05, -1.05, 1.6, -1.6, 0.5, -0.5, 2.3, -2.3]) {
+      const q = GF.walkDir(P.dir, _n.copy(P.face).applyAxisAngle(P.dir, e.side * a), 1.6, b.w.r);
+      to = to || q;
+      if (!clear(b.w, q)) continue;
+      to = q;
+      break;
+    }
+    const d = b.t < 0.3 ? 9 : go(e, to, Math.max(6.8, (P.speed || 0) * 1.15), dt);
     look(e, null, dt);
     if (d < 0.35 || (b.t > 0.3 && away(e.dir, P.dir, b.w) < 1.2) || b.t > 14) {
       toy = null;
@@ -944,6 +1005,7 @@
       const c = D.PETS.dog.coats[id],
         L = 0.42 * c.leg,
         short = 0.42 - L,
+        ln = c.long || 1,
         go = o.go || 0,
         ph = o.gait || 0,
         sit = o.sit || 0,
@@ -958,9 +1020,9 @@
       const up = Math.asin(clamp((1.2 * L - 0.16) / 0.48, 0.3, 0.72)), // short legs, so less of a slope to sit on
         pitch = -up * sit + Math.sin(ph) * 0.12 * go * (1 - low) + dig * 0.34 - swim * 0.12,
         hip = lerp(lerp(0.5 - short, 0.235, sit), 0.24, lie) + Math.abs(Math.sin(ph)) * 0.09 * go * (1 - low) + breathe;
-      _b.makeTranslation(0, hip, -0.24)
+      _b.makeTranslation(0, hip, -0.24 * ln)
         .multiply(part(0, 0, 0, pitch))
-        .multiply(_m.makeTranslation(0, -0.5, 0.24));
+        .multiply(_m.makeTranslation(0, -0.5, 0.24 * ln));
       if (flop > 0.01) {
         _root.makeTranslation(0, lerp(0.58 - short, 0.25, flop), 0).multiply(part(0, 0, 0, 0, 0, 1.45 * flop));
         _b.premultiply(_m.makeTranslation(0, -(0.58 - short), 0)).premultiply(_root);
@@ -972,7 +1034,7 @@
           off = (front ? 0 : Math.PI) + (s > 0 ? 0.55 : 0),
           x = s * (front ? 0.135 : 0.14),
           swing = Math.sin(ph + off) * 0.95 * go * (1 - low) + Math.sin(t * 11 + off * 1.9) * 0.6 * swim;
-        at(_b, x, 0.42, front ? 0.24 : -0.27); // where this leg joins the body
+        at(_b, x, 0.42, (front ? 0.24 : -0.27) * ln); // where this leg joins the body
         let y = _h.y,
           z = _h.z,
           r = swing + pitch * 0.35 * (1 - low),
@@ -995,7 +1057,9 @@
           r = lerp(r, 1.35, fly * 0.95);
         }
         if (flop > 0.01) {
-          _m.copy(_b).multiply(part(x, 0.42, front ? 0.24 : -0.27, (front ? -0.35 : 0.3) + Math.sin(t * 1.7 + i) * 0.05));
+          _m.copy(_b).multiply(
+            part(x, 0.42, (front ? 0.24 : -0.27) * ln, (front ? -0.35 : 0.3) + Math.sin(t * 1.7 + i) * 0.05)
+          );
           G.draw('dogleg_' + id, _head.copy(root).multiply(_m));
         } else
           G.draw(
@@ -1012,7 +1076,7 @@
           part(
             0,
             0.7,
-            -0.44,
+            -0.44 * ln,
             -0.55 * go * (1 - low) - fly * 0.7 + sit * 0.35,
             Math.sin(t * (9 + wag * 5)) * 0.62 * wag * (1 - fly),
             fly * t * 17
@@ -1020,7 +1084,7 @@
         );
       G.draw('dogtail_' + id, _m);
       // head: stays level while the body moves
-      at(_b, 0, 1.03, 0.47);
+      at(_b, 0, 1.03, 0.47 * ln);
       _head
         .copy(root)
         .multiply(
@@ -1033,7 +1097,12 @@
             (o.tilt || 0) * (1 - flop) + 1.45 * flop
           )
         );
+      if (c.head) _head.multiply(_m.makeScale(c.head, c.head, c.head));
       G.draw('doghead_' + id, _head);
+      if (c.shag) {
+        G.draw('dogmark_' + id, _head);
+        if (!o.shut) G.draw('dogeye_' + id, _head);
+      }
       if (o.shut) G.draw('doglid_' + id, _head);
       const flap = (Math.sin(ph * 1 + 0.6) * 0.5 + 0.5) * go * 0.7 + fly * (0.75 + Math.sin(t * 21) * 0.28),
         [ex, ey, ez, er] =
@@ -1044,7 +1113,7 @@
               : [0.165, 0.17, -0.02, 0.38];
       [-1, 1].forEach((s) =>
         G.draw(
-          'dogear_' + id,
+          (s > 0 && c.odd ? 'dogear2_' : 'dogear_') + id,
           _m
             .copy(_head)
             .multiply(
@@ -1077,7 +1146,7 @@
           .multiplyScalar(1 / D0);
         if (e.dir.dot(_v) < w.r / D0 - 0.2) continue;
       }
-      const id = e.stray ? 'sheepdog' : N.coat(e),
+      const id = e.stray ? D.PETS[e.kind].first : N.coat(e),
         k = D.PETS[e.kind].coats[id].size;
       e.ball = (toy && toy.e === e && toy.held) || e.held === 1;
       _root.compose(POS0.copy(e.vis).addScaledVector(e.dir, GF.net.guest ? 0 : e.y), e.vq, ONE.set(k, k, k));

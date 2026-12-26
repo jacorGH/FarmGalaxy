@@ -302,7 +302,7 @@
         return job('lamb', e.name, () => GF.ui.sheepRing(e));
       }
       case 'pet': {
-        if (e.stray) return job('dogface_sheepdog', 'Say hello', () => GF.panels.open('adopt'));
+        if (e.stray) return job('dogface_' + D.PETS.dog.first, 'Say hello', () => GF.panels.open('adopt'));
         const p = GF.pets.info(e);
         if (GF.net.guest) return job('heart', 'Pet', () => J.pat(e));
         if (direct) return job('dogface_' + GF.pets.coat(e), p.name, () => GF.ui.petRing(e));

@@ -111,7 +111,10 @@
     dog: {
       name: 'Dog',
       from: 3,                       // the morning it turns up at your door
+      first: 'lobito',               // how it looks until you pick another coat
       coats: {
+        // Lobito is a real pup. called: the name the box suggests; shag: long wavy fur, with models of its own; odd: one ear is not like the other; long, head: short body, big head
+        lobito: { name: 'Lobito', called: 'Lobito', fur: 0x1b171c, top: 0x403c44, light: 0xfffcf3, tan: 0xb58a58, tan2: 0xe2c497, silver: 0xccd4dd, ear: 'down', tail: 'flag', leg: 0.78, size: 0.86, long: 0.86, head: 1.16, eye: 0x2c3440, shag: true, odd: true },
         sheepdog: { name: 'Sheepdog', fur: 0x35303f, top: 0x565066, light: 0xffffff, ear: 'half', tail: 'flag', leg: 1, size: 0.84, ruff: true },
         corgi: { name: 'Corgi', fur: 0xe08a34, top: 0xffb566, light: 0xfff8ee, ear: 'up', tail: 'stub', leg: 0.58, size: 0.88, ruff: true },
         golden: { name: 'Golden', fur: 0xd99a3c, top: 0xffd486, light: 0xffeac0, ear: 'down', tail: 'flag', leg: 1, size: 0.88, ruff: true },
