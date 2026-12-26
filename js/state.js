@@ -47,6 +47,8 @@
     sky: { day: 0, got: {}, routes: {} },
     spin: 1,
     intro: false,
+    tips: {},
+    pets: [],
     name: '',
     wish: ''
   });
@@ -201,6 +203,8 @@
         return S.awake ? 1 : 0;
       case 'fleeces':
         return Object.keys(S.ewe).length;
+      case 'bestpets':
+        return S.pets.filter((p) => p.love >= 100).length;
       case 'penned':
         return GF.flock().filter((s) => s.penned).length;
       default:

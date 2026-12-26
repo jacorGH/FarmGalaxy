@@ -25,6 +25,7 @@
     plot: { size: 0.8, h: 0.25, pr: 0.85 },
     fence: { size: 0.45, h: 0.5, pr: 0.7 },
     sheep: { size: 0.7, h: 0.75, pr: 0.95 },
+    pet: { size: 0.6, h: 0.55, pr: 0.8 },
     build: { size: 0.6, solid: 0.4, h: 0.6, pr: 0.9 },
     house: { size: 2.4, solid: 1.95, h: 1.4, pr: 2.1 },
     crate: { size: 1.1, solid: 0.95, h: 0.7, pr: 1.15 },
@@ -39,6 +40,8 @@
     altar: { size: 1.3, solid: 0.8, h: 0.8, pr: 1.3 }
   };
   T.KIND = KIND;
+  // Animals walk about, so they never count as being in the way, and they draw themselves.
+  T.roams = (e) => e.type === 'sheep' || e.type === 'pet';
 
   // ---------- placing and removing ----------
   // o: { yaw or q, s, lift, id, pop, ...anything else the thing remembers }
@@ -75,7 +78,7 @@
   };
   T.reseat = (w) => {
     w.ents.forEach((e) => {
-      if (e.type !== 'sheep') T.seat(e);
+      if (!T.roams(e)) T.seat(e);
     });
   };
   T.move = function (e, dir) {
@@ -119,8 +122,7 @@
     return best;
   };
   T.within = (w, dir, r, type) => w.ents.filter((e) => (!type || e.type === type) && e.dir.distanceTo(dir) * w.r < r);
-  T.clearAt = (w, dir, r, skip) =>
-    !w.ents.some((e) => e.type !== 'sheep' && e !== skip && e.dir.distanceTo(dir) * w.r < r + e.size);
+  T.clearAt = (w, dir, r, skip) => !w.ents.some((e) => !T.roams(e) && e !== skip && e.dir.distanceTo(dir) * w.r < r + e.size);
   // Finds a free, dry, fairly flat spot. Falls back to the roomiest one it saw.
   T.freeSpot = function (w, r, o) {
     o = o || {};
@@ -144,7 +146,7 @@
       if (sl > (o.slope || 0.7)) continue;
       let room = 9;
       for (const e of w.ents) {
-        if (e.type === 'sheep') continue;
+        if (T.roams(e)) continue;
         room = Math.min(room, e.dir.distanceTo(d) * w.r - e.size - r);
       }
       if (o.awayFrom) room = Math.min(room, o.awayFrom.distanceTo(d) * w.r - (o.away || 4));
@@ -158,20 +160,21 @@
   };
 
   // Which thing did a tap land on? Rays test against a ball around each thing, so small crops are easy to hit.
-  T.pick = function (ray, w, from, reach) {
+  // skip: leaves some things out, for when the dog is sitting on what you meant to tap.
+  T.pick = function (ray, w, from, reach, skip) {
     let best = null,
       bt = 1e9;
     for (const e of w.ents) {
+      if (skip && skip(e)) continue;
       if (e.pos.distanceTo(from) > reach + e.size) continue;
       _u.copy(e.dir);
       _p.copy(e.pos).addScaledVector(_u, e.ph * (e.s || 1));
       const t = _v.copy(_p).sub(ray.origin).dot(ray.direction);
       if (t < 0) continue;
       const d = _v.copy(ray.origin).addScaledVector(ray.direction, t).distanceTo(_p),
-        r = e.pr * (e.type === 'prop' ? e.s || 1 : 1);
+        r = e.type === 'pet' && GF.S.tool !== 'hand' ? 0.5 : e.pr * (e.type === 'prop' ? e.s || 1 : 1);
       if (d > r) continue;
-      const score =
-        t + d * 2.2 - (e.type === 'plot' || e.type === 'sheep' || e.type === 'berry' || e.type === 'folk' ? 0.4 : 0);
+      const score = t + d * 2.2 - (e.type === 'plot' || T.roams(e) || e.type === 'berry' || e.type === 'folk' ? 0.4 : 0);
       if (score < bt) {
         bt = score;
         best = e;
@@ -763,7 +766,7 @@
         cz = _s.z,
         edge = w.r / D0;
       for (const e of w.ents) {
-        if (e.type === 'sheep') continue;
+        if (T.roams(e)) continue;
         const big =
           e.type === 'prop' ||
           e.type === 'house' ||

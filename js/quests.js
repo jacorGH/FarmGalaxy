@@ -196,7 +196,7 @@
       icon: 'wool_meadow',
       n: 1,
       have: () => st('sheared'),
-      text: 'Sheep in a pen are ready after 3 days. Feed them daily for Fine wool.',
+      text: 'Sheep in a pen are ready after 3 days. Stand by one and press the small Shear button. Feed them daily for Fine wool.',
       win: { money: 150, dust: 10 },
       hint: nearest('sheep', (e) => e.has, 'Shear me')
     },
@@ -260,7 +260,7 @@
       icon: 'rod',
       n: 1,
       have: () => st('fished'),
-      text: 'Pip sells a rod for 350 coins. Every world has its own fish.',
+      text: 'Pip sells a rod for 350 coins. The shadows in the water are fish. Cast near one, wait for the bobber to go under, and pull!',
       win: { money: 200, dust: 10 },
       hint: () => (S.tools.rod ? null : who('pip')())
     },
@@ -438,8 +438,10 @@
     return cache;
   };
   Q.hint = function () {
-    const q = Q.LIST[S.quest];
+    const q = Q.LIST[S.quest],
+      pup = GF.pets.hint();
     if (GF.market.run) return GF.market.runHint();
+    if (pup) return pup;
     if (GF.pin) return GF.pin === P.w ? null : { w: GF.pin, label: GF.pin.name };
     return q && q.hint && !GF.net.guest ? q.hint() : null;
   };

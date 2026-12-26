@@ -1,7 +1,7 @@
 /* Galaxy Farm: the worlds. Shapes the land, digs the ponds, paints the ground, draws water, air, clouds and grass. */
 (function (GF) {
   'use strict';
-  const { V3, TAU, clamp, lerp, smooth, rng, hash, fbm, noise } = GF,
+  const { V3, TAU, clamp, lerp, damp, smooth, rng, hash, fbm, noise } = GF,
     D = GF.data,
     G = GF.gfx,
     U = G.U;
@@ -569,10 +569,12 @@
       const rip = [];
       for (let i = 0; i < 6; i++) rip.push(new THREE.Vector4(0, 0, 0, -99));
       const fa = [],
-        fb = [];
+        fb = [],
+        fs = [];
       for (let i = 0; i < 4; i++) {
         fa.push(new V3());
         fb.push(new V3());
+        fs.push(new THREE.Vector2());
       }
       body.u = Object.assign({}, U, {
         uShallow: { value: col(c[0]) },
@@ -581,6 +583,7 @@
         uRip: { value: rip },
         uFa: { value: fa },
         uFb: { value: fb },
+        uFs: { value: fs },
         uFn: { value: 0 },
         uTint: GF.sky.u ? GF.sky.u.uTint : { value: new THREE.Color(1, 1, 1) },
         uGlow: { value: pd.glow || 0 },
@@ -655,13 +658,6 @@
               { a: r() * TAU, q: 0.5, k: 1 }
             ]
           : [];
-      p.fish = Array.from({ length: Math.min(4, 2 + Math.round(p.r / 2)) }, () => ({
-        a: r() * TAU,
-        q: 0.3 + r() * 0.4,
-        sp: 0.25 + r() * 0.3,
-        len: 0.28 + r() * 0.3,
-        w: r() * TAU
-      }));
     }
 
     // Starts the wave of colour that spreads when a world moves up a stage.
@@ -738,11 +734,15 @@
     G.LIGHT +
     `
     varying float vD; varying vec3 vW, vUp;
-    uniform samplerCube uEnv; uniform vec3 uShallow, uDeep, uTint; uniform float uGlow, uLava, uRain; uniform vec4 uRip[6]; uniform vec3 uFa[4], uFb[4]; uniform float uFn;
+    uniform samplerCube uEnv; uniform vec3 uShallow, uDeep, uTint; uniform float uGlow, uLava, uRain; uniform vec4 uRip[6]; uniform vec3 uFa[4], uFb[4]; uniform vec2 uFs[4]; uniform float uFn;
     float h13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     float vn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y), mix(mix(h13(i + vec3(0,0,1)), h13(i + vec3(1,0,1)), f.x), mix(h13(i + vec3(0,1,1)), h13(i + vec3(1,1,1)), f.x), f.y), f.z); }
-    float seg(vec3 p, vec3 a, vec3 b) { vec3 q = b - a; float t = clamp(dot(p - a, q) / max(dot(q, q), 1e-5), 0.0, 1.0); return length(p - a - q * t) + t * 0.05; }
+    // how far a point is from the outline of a fish seen from above: nose at a, tail at b, w wide. Less than 0 is inside.
+    float fish(vec3 p, vec3 a, vec3 b, float w) {
+      vec3 q = b - a; float t = dot(p - a, q) / max(dot(q, q), 1e-5), d = length(p - a - q * clamp(t, 0.0, 1.0));
+      float k = abs(t - 0.34) / (t < 0.34 ? 0.35 : 0.52), body = sqrt(max(0.0, 1.0 - k * k)), fin = smoothstep(0.80, 1.0, t) * step(t, 1.001) * (0.42 + 0.06 / w);
+      return d - w * max(body, fin); }
     void main() {
       vec3 up = normalize(vUp), V = normalize(cameraPosition - vW);
       float t = uTime;
@@ -759,7 +759,9 @@
       // the net of light you see on a sunny pool
       float net = smoothstep(0.050, 0.012, abs(a - b)); c += (uShallow * 0.45 + 0.12) * net * (0.45 + 0.4 * smoothstep(0.9, 0.1, d));
       // fish, seen from above
-      for (int i = 0; i < 4; i++) { if (float(i) >= uFn) break; float q = seg(vW, uFa[i], uFb[i]); c = mix(c, uDeep * 0.40, smoothstep(0.155, 0.115, q) * 0.62); }
+      float shade = 0.0;
+      for (int i = 0; i < 4; i++) { if (float(i) >= uFn) break; shade = max(shade, smoothstep(0.035, -0.03, fish(vW, uFa[i], uFb[i], uFs[i].x)) * uFs[i].y); }
+      c = mix(c, uDeep * 0.13, shade * 0.90);
       // sky in the water
       vec3 N = normalize(up + (vec3(a, b, f) - 0.5) * 0.34); vec3 R = reflect(-V, N); vec3 sky = pow(textureCube(uEnv, R, 2.0).rgb, vec3(2.2)) * uTint;
       float fr = pow(1.0 - max(dot(up, V), 0.0), 2.6);
@@ -970,7 +972,7 @@
   W.trimCover = function () {
     if (!coverWorld) return;
     const block = coverWorld.ents
-      .filter((e) => e.type !== 'sheep' && e.type !== 'bit' && e.type !== 'berry' && e.type !== 'wildgrass')
+      .filter((e) => e.type !== 'sheep' && e.type !== 'pet' && e.type !== 'bit' && e.type !== 'berry' && e.type !== 'wildgrass')
       .map((e) => [e.pos, Math.pow(e.type === 'plot' ? 0.98 : (e.solid || e.size || 0.5) + 0.25, 2)]);
     cover.forEach((c) => {
       let ch = false;
@@ -1042,21 +1044,8 @@
         p.u.uDrop.value = p.sea ? (1 - p.fill) * 1.6 : p.u.uLava.value ? 0.25 : (1 - p.fill) * (p.depth + 0.12);
         p.mesh.visible = dist < 170 && (!dry || p.u.uLava.value === 1);
         p.u.uRain.value = w.raining && w === here ? 1 : 0;
-        if (w === here && p.fish && p.fill > 0.9) {
-          p.u.uFn.value = p.fish.length;
-          p.fish.forEach((f, i) => {
-            f.a += dt * f.sp * (f.fast ? 3 : 1);
-            const q = f.q + Math.sin(t * 0.5 + f.w) * 0.16;
-            const place = (ang, out) => {
-              _head.copy(p.t1).multiplyScalar(Math.cos(ang)).addScaledVector(p.t2, Math.sin(ang));
-              GF.walkDir(p.dir, _head, q * p.r, w.r, out)
-                .multiplyScalar(w.r + p.level)
-                .add(w.pos);
-            };
-            place(f.a + 0.02, p.u.uFa.value[i]);
-            place(f.a - (f.len * 1.6) / (q * p.r + 0.4), p.u.uFb.value[i]);
-          });
-        } else p.u.uFn.value = 0;
+        if (w === here) GF.fishing.shadows(w, p);
+        else p.u.uFn.value = 0;
       });
     });
   };
@@ -1091,6 +1080,15 @@
           const a = k.a + k.k * 0.5;
           _head.copy(p.t1).multiplyScalar(Math.cos(a)).addScaledVector(p.t2, Math.sin(a));
           GF.walkDir(p.dir, _head, k.q * p.r, w.r, _d);
+          // they paddle out of the way of a bobber
+          const line = GF.fishing.on && GF.fishing.on.b === p ? GF.fishing.on.d : null;
+          if (line) k.from = line;
+          k.shy = damp(k.shy || 0, line ? clamp(1.9 - _d.distanceTo(line) * w.r, 0, 1.3) : 0, 2.6, dt);
+          if (k.shy > 0.01) {
+            GF.flatten(_v.copy(_d).sub(k.from), _d);
+            if (_v.lengthSq() < 1e-8) _v.copy(p.t1);
+            GF.walkDir(_d, _v.normalize(), k.shy, w.r, _d);
+          }
           _head.copy(p.t1).multiplyScalar(-Math.sin(a)).addScaledVector(p.t2, Math.cos(a));
           GF.stand(_d, _head, _q);
           G.put(

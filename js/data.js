@@ -14,6 +14,8 @@
   ];
   const ALL = ['spring', 'summer', 'fall', 'winter'];
   D.DAY_SECONDS = 698;             // sunrise to sunrise if you never sleep
+  // With Fast pace turned off in Settings: how fast you walk, the view turns and the day goes by, and how much longer leaps and bites last.
+  D.CALM = { walk: 0.7, turn: 0.7, day: 0.6, leap: 1.45, bite: 1.5 };
 
   // ---------- crops ----------
   // grow: days to ripen · regrow: days until the next harvest (0 = pulled up) · home: grows all year on that world
@@ -45,26 +47,27 @@
   D.BERRY_ENERGY = 15;
 
   // ---------- fish ----------
-  // weight: how common · bar: how forgiving · speed and rest: how lively. `at` limits a fish to one world.
+  // weight: how common · len and wide: the size of its shadow · time: seconds to pull once it bites · pull: taps to reel it in
+  // `at` limits a fish to one world.
   D.FISH = [
-    { id: 'minnow', name: 'Minnow', icon: '🐟', sell: 20, weight: 50, bar: 0.22, speed: 0.95, rest: 0.75, restVar: 0.75 },
-    { id: 'starbass', name: 'Star Bass', icon: '🐠', sell: 55, weight: 28, bar: 0.17, speed: 1.45, rest: 0.53, restVar: 0.60 },
-    { id: 'voideel', name: 'Void Eel', icon: '🐍', sell: 120, weight: 15, bar: 0.14, speed: 1.9, rest: 0.37, restVar: 0.47 },
-    { id: 'glimcarp', name: 'Glimmer Carp', icon: '🎏', sell: 200, weight: 7, bar: 0.115, speed: 2.45, rest: 0.27, restVar: 0.35 },
-    { id: 'lavakoi', name: 'Lava Koi', icon: '🐟', sell: 140, weight: 24, bar: 0.15, speed: 1.8, rest: 0.4, restVar: 0.4, at: 'ember' },
-    { id: 'sandskip', name: 'Sandskipper', icon: '🐟', sell: 90, weight: 26, bar: 0.17, speed: 1.7, rest: 0.4, restVar: 0.5, at: 'red' },
-    { id: 'prismtrout', name: 'Prism Trout', icon: '🐟', sell: 160, weight: 24, bar: 0.145, speed: 1.9, rest: 0.4, restVar: 0.4, at: 'blue' },
-    { id: 'tidefin', name: 'Tidefin', icon: '🐠', sell: 150, weight: 30, bar: 0.16, speed: 1.7, rest: 0.4, restVar: 0.5, at: 'aqua' },
-    { id: 'seadrake', name: 'Little Sea Drake', icon: '🐉', sell: 420, weight: 8, bar: 0.105, speed: 2.6, rest: 0.25, restVar: 0.3, at: 'aqua' },
-    { id: 'moonjelly', name: 'Moon Jelly', icon: '🪼', sell: 180, weight: 24, bar: 0.17, speed: 1.2, rest: 0.6, restVar: 0.6, at: 'moon' },
-    { id: 'leafgill', name: 'Leafgill', icon: '🐟', sell: 190, weight: 24, bar: 0.145, speed: 1.9, rest: 0.35, restVar: 0.45, at: 'verdant' },
-    { id: 'icepike', name: 'Ice Pike', icon: '🐟', sell: 210, weight: 24, bar: 0.135, speed: 2.1, rest: 0.33, restVar: 0.4, at: 'frost' },
-    { id: 'glowgup', name: 'Glow Guppy', icon: '🐟', sell: 170, weight: 26, bar: 0.15, speed: 1.9, rest: 0.35, restVar: 0.4, at: 'mire' },
-    { id: 'honeyfin', name: 'Honeyfin', icon: '🐟', sell: 240, weight: 24, bar: 0.14, speed: 1.6, rest: 0.45, restVar: 0.4, at: 'honey' },
-    { id: 'candycarp', name: 'Candy Carp', icon: '🐟', sell: 230, weight: 24, bar: 0.14, speed: 1.95, rest: 0.35, restVar: 0.4, at: 'sugar' },
-    { id: 'novaray', name: 'Nova Ray', icon: '🐟', sell: 520, weight: 14, bar: 0.11, speed: 2.5, rest: 0.28, restVar: 0.3, at: 'night' }
+    { id: 'minnow', name: 'Minnow', icon: '🐟', sell: 20, weight: 50, len: 0.68, wide: 0.13, time: 1.8, pull: 1 },
+    { id: 'starbass', name: 'Star Bass', icon: '🐠', sell: 55, weight: 28, len: 0.92, wide: 0.19, time: 1.6, pull: 2 },
+    { id: 'voideel', name: 'Void Eel', icon: '🐍', sell: 120, weight: 15, len: 1.55, wide: 0.12, time: 1.4, pull: 3 },
+    { id: 'glimcarp', name: 'Glimmer Carp', icon: '🎏', sell: 200, weight: 7, len: 1.3, wide: 0.29, time: 1.25, pull: 3 },
+    { id: 'lavakoi', name: 'Lava Koi', icon: '🐟', sell: 140, weight: 24, len: 1.02, wide: 0.22, time: 1.45, pull: 2, at: 'ember' },
+    { id: 'sandskip', name: 'Sandskipper', icon: '🐟', sell: 90, weight: 26, len: 0.82, wide: 0.17, time: 1.5, pull: 2, at: 'red' },
+    { id: 'prismtrout', name: 'Prism Trout', icon: '🐟', sell: 160, weight: 24, len: 1.02, wide: 0.2, time: 1.45, pull: 2, at: 'blue' },
+    { id: 'tidefin', name: 'Tidefin', icon: '🐠', sell: 150, weight: 30, len: 1.02, wide: 0.22, time: 1.45, pull: 2, at: 'aqua' },
+    { id: 'seadrake', name: 'Little Sea Drake', icon: '🐉', sell: 420, weight: 8, len: 1.8, wide: 0.3, time: 1.2, pull: 4, at: 'aqua' },
+    { id: 'moonjelly', name: 'Moon Jelly', icon: '🪼', sell: 180, weight: 24, len: 0.85, wide: 0.31, time: 1.7, pull: 1, at: 'moon' },
+    { id: 'leafgill', name: 'Leafgill', icon: '🐟', sell: 190, weight: 24, len: 1.04, wide: 0.22, time: 1.45, pull: 2, at: 'verdant' },
+    { id: 'icepike', name: 'Ice Pike', icon: '🐟', sell: 210, weight: 24, len: 1.5, wide: 0.16, time: 1.35, pull: 3, at: 'frost' },
+    { id: 'glowgup', name: 'Glow Guppy', icon: '🐟', sell: 170, weight: 26, len: 0.78, wide: 0.19, time: 1.5, pull: 1, at: 'mire' },
+    { id: 'honeyfin', name: 'Honeyfin', icon: '🐟', sell: 240, weight: 24, len: 1.08, wide: 0.24, time: 1.45, pull: 2, at: 'honey' },
+    { id: 'candycarp', name: 'Candy Carp', icon: '🐟', sell: 230, weight: 24, len: 1.12, wide: 0.26, time: 1.45, pull: 2, at: 'sugar' },
+    { id: 'novaray', name: 'Nova Ray', icon: '🐟', sell: 520, weight: 14, len: 1.5, wide: 0.5, time: 1.2, pull: 4, at: 'night' }
   ];
-  D.FISH_ENERGY = 3;
+  D.FISH_ENERGY = 4;               // spent only when a fish is landed
 
   // ---------- sheep ----------
   // One breed lives on each world. `price` is the value of one plain fleece.
@@ -100,6 +103,26 @@
     'Velvet Willow Ziggy Acorn Bonbon Cricket Dottie Echo Fidget Gumdrop Hopper Inkling Jellybean Kettle Lullaby Muffin Nova ' +
     'Orbit Parsnip Queenie Radish Saturn Teacup Umber Vesper Wisp Yarrow Zephyr Basil Cinnamon Doodle Ember Figgy Ginger ' +
     'Honeybun Ivy Jupiter Kiwi Luna Moonpie Nettle Opal Poppy Raisin Stella Thistle Tumble Wooly').split(' ');
+
+  // ---------- pets ----------
+  // One entry per kind of animal, so another kind can be added next to the dog. Each coat is its own look:
+  // fur and top colour, light patches, ear shape, tail shape, leg length and size. `hearts` is how close you must be to unlock it.
+  D.PETS = {
+    dog: {
+      name: 'Dog',
+      from: 3,                       // the morning it turns up at your door
+      coats: {
+        sheepdog: { name: 'Sheepdog', fur: 0x35303f, top: 0x565066, light: 0xffffff, ear: 'half', tail: 'flag', leg: 1, size: 0.84, ruff: true },
+        corgi: { name: 'Corgi', fur: 0xe08a34, top: 0xffb566, light: 0xfff8ee, ear: 'up', tail: 'stub', leg: 0.58, size: 0.88, ruff: true },
+        golden: { name: 'Golden', fur: 0xd99a3c, top: 0xffd486, light: 0xffeac0, ear: 'down', tail: 'flag', leg: 1, size: 0.88, ruff: true },
+        spotty: { name: 'Dalmatian', fur: 0xeeeaf4, top: 0xffffff, light: 0xffffff, spots: 0x2b2735, ear: 'down', tail: 'thin', leg: 1.08, size: 0.86 },
+        husky: { name: 'Husky', fur: 0x66728f, top: 0x93a1be, light: 0xffffff, ear: 'up', tail: 'curl', leg: 1, size: 0.88, eye: 0x4fb9f5, ruff: true },
+        comet: { name: 'Comet', fur: 0x34338f, top: 0x6b5ee6, light: 0xaef0ff, ear: 'half', tail: 'comet', leg: 1, size: 0.86, eye: 0x7ff0ff, ruff: true, glow: true, hearts: 5 }
+      },
+      names: 'Scout Biscuit Rocket Pepper Ziggy Cosmo Juno Domino Sirius Laika Maple Bandit Pickle Bramble Ranger Tansy Whistle Pip Orbit Mabel'.split(' ')
+    }
+  };
+  D.PET_LOVE = { pet: 4, treat: 8, fetch: 1, fetchMax: 5, herd: 2, dig: 2 }; // out of 100, so best friends in about a week
 
   // ---------- things you can carry and sell ----------
   D.GOODS = {
@@ -145,7 +168,8 @@
     hoe: [{ name: 'Hoe', stam: 3 }, { name: 'Comet Hoe', stam: 2, cost: { money: 900, crystal: 8 }, note: 'Uses less energy' }, { name: 'Nova Hoe', stam: 2, row: 3, cost: { money: 4200, crystal: 25 }, note: 'Tills three plots at once' }],
     hammer: [{ name: 'Hammer', hits: 3, stam: 4 }, { name: 'Comet Hammer', hits: 2, stam: 4, cost: { money: 900, crystal: 8 }, note: 'Two hits instead of three' }, { name: 'Nova Hammer', hits: 1, stam: 4, cost: { money: 4200, crystal: 25 }, note: 'One hit' }],
     shears: [{ name: 'Shears', extra: 0 }, { name: 'Comet Shears', extra: 0.3, cost: { money: 1500, crystal: 10 }, note: 'Sometimes a second fleece' }, { name: 'Nova Shears', extra: 0.7, cost: { money: 6000, crystal: 30 }, note: 'Often a second fleece' }],
-    rod: [{ name: 'Fishing Rod', bar: 1 }, { name: 'Comet Rod', bar: 1.2, cost: { money: 1200, crystal: 8 }, note: 'A bigger catch bar' }, { name: 'Nova Rod', bar: 1.45, cost: { money: 5000, crystal: 25 }, note: 'A much bigger catch bar' }]
+    // wait: how long fish take to bite · hold: how long they stay on · pull: taps saved while reeling in
+    rod: [{ name: 'Fishing Rod', wait: 1, hold: 1, pull: 0 }, { name: 'Comet Rod', wait: 0.7, hold: 1.25, pull: 1, cost: { money: 1200, crystal: 8 }, note: 'Fish bite sooner and hang on longer' }, { name: 'Nova Rod', wait: 0.4, hold: 1.6, pull: 2, cost: { money: 5000, crystal: 25 }, note: 'Fish bite much sooner and come in with fewer pulls' }]
   };
 
   // ---------- star powers, learned with stardust at the Star Shrine ----------
@@ -352,6 +376,10 @@
     { id: 'honey10', name: 'Beekeeper', note: 'Collect 10 jars of honey', n: 10, stat: 'honey', dust: 40, hat: 'antennae' },
     { id: 'worlds4', name: 'Trailblazer', note: 'Bring 4 worlds to Bloom', n: 4, count: 'bloom', dust: 60, hat: 'cowboy' },
     { id: 'worlds12', name: 'Galaxy Gardener', note: 'Bring all 12 worlds to Bloom', n: 12, count: 'bloom', dust: 200 },
+    { id: 'bestpet', name: 'Good Dog', note: 'Reach 5 hearts with your dog', n: 1, count: 'bestpets', dust: 50 },
+    { id: 'fetch30', name: 'Good Throw', note: 'Play fetch 30 times', n: 30, stat: 'fetched', money: 600 },
+    { id: 'dug10', name: 'Nose for Treasure', note: 'Let your dog dig up 10 presents', n: 10, stat: 'dug', dust: 30 },
+    { id: 'herded40', name: 'Sheepdog Trials', note: 'Have your dog round up 40 sheep', n: 40, stat: 'herded', dust: 40 },
     { id: 'orders20', name: 'Good Neighbour', note: 'Fill 20 market orders', n: 20, stat: 'orders', money: 3000 },
     { id: 'derby3', name: 'Derby Star', note: 'Win gold in 3 star runs', n: 3, count: 'golds', dust: 60 },
     { id: 'rich', name: 'Star Tycoon', note: 'Earn 100,000 coins in all', n: 100000, stat: 'earned', dust: 80 },

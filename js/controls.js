@@ -201,6 +201,14 @@
       C.act();
     });
 
+    $('b-alt').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      GF.audio.wake();
+      if (!usable()) return;
+      GF.interact.pressAlt();
+      UI.refresh();
+    });
+
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT') return;
       if (e.code === 'Escape') {
@@ -220,7 +228,10 @@
         if (P.leap) P.boost();
         else if (P.target) P.leapTo(P.target);
       } else if (e.code === 'KeyE') C.act();
-      else if (e.code === 'KeyQ') UI.toolRing();
+      else if (e.code === 'KeyX') {
+        GF.interact.pressAlt();
+        UI.refresh();
+      } else if (e.code === 'KeyQ') UI.toolRing();
       else if (e.code === 'KeyM') GF.panels.open('map');
       else if (e.code === 'KeyB') GF.panels.open('bag');
       else if (e.code === 'KeyR' && GF.S.powers.whistle) GF.sheep.whistle();
@@ -260,6 +271,7 @@
     r.setFromCamera(new THREE.Vector2((p.x / window.innerWidth) * 2 - 1, -(p.y / window.innerHeight) * 2 + 1), G.camera);
     const e = GF.things.pick(r.ray, P.w, P.pos, 9);
     if (e && e.type === 'sheep') UI.sheepRing(e);
+    else if (e && e.type === 'pet' && !e.stray && !GF.net.guest) UI.petRing(e);
     else UI.toolRing(p.x, p.y);
   }
 })((window.GF = window.GF || {}));

@@ -225,7 +225,7 @@
   const _ndc = new V3();
   // Picks the world nearest a spot a little above the middle of the screen, the way you would point at it.
   P.findTarget = function (dt) {
-    if (P.leap || cam.title) {
+    if (P.leap || cam.title || GF.fishing.on || GF.fishing.show) {
       P.target = null;
       return;
     }
@@ -325,7 +325,7 @@
       p3,
       d,
       k: 0,
-      T: 1.2 + d / 96,
+      T: (1.2 + d / 96) * (GF.calm() ? D.CALM.leap : 1),
       rate: 1,
       boost: 1,
       c1: p0.clone().addScaledVector(u0, d * 0.4),
@@ -510,7 +510,7 @@
     P.look.copy(L.f);
     P.face.copy(L.f);
     P.up.copy(P.dir);
-    cam.shake = 0.35;
+    cam.shake = GF.calm() ? 0.12 : 0.35;
     land(30);
     P.jumps = 0;
     dust(18, true);
@@ -538,8 +538,9 @@
       return;
     }
     const w = P.w;
-    let mx = P.busy ? 0 : I.x,
-      my = P.busy ? 0 : I.y;
+    const still = P.busy || GF.fishing.busy();
+    let mx = still ? 0 : I.x,
+      my = still ? 0 : I.y;
     const mag = Math.min(1, Math.hypot(mx, my));
     if (mag > 0.001) {
       const l = Math.hypot(mx, my);
@@ -551,6 +552,8 @@
     _r.copy(P.look).cross(P.dir).normalize();
     let sp = (S.powers.sprint ? 14 : 10.5) * clamp(w.r / 9.5, 0.52, 1) * (P.wet > 0.4 ? 0.62 : 1);
     if (GF.sheep.carried) sp *= 0.85;
+    const calm = GF.calm();
+    if (calm) sp *= D.CALM.walk;
     const vel = _v.copy(P.look).multiplyScalar(-my).addScaledVector(_r, mx).multiplyScalar(sp);
     if (P.onGround) P.vel.lerp(vel, 1 - Math.exp(-dt * 14));
     else P.vel.lerp(vel, 1 - Math.exp(-dt * 3.4));
@@ -570,7 +573,7 @@
         P.face.lerp(_n, 1 - Math.exp(-dt * 13));
         GF.flatten(P.face, P.dir).normalize();
         if (my < 0.6 && !I.looking) {
-          P.look.applyAxisAngle(P.dir, -mx * 1.25 * dt * clamp(w.r / 9, 0.5, 1));
+          P.look.applyAxisAngle(P.dir, -mx * 1.25 * (calm ? D.CALM.turn : 1) * dt * clamp(w.r / 9, 0.5, 1));
         }
       }
     }
@@ -728,12 +731,20 @@
         .addScaledVector(_n, 9 * e)
         .addScaledVector(cam.up, c.aspect > 1 ? 0.4 - 2.4 * e : 2 - e); // held sideways, keep you clear of the Boost button
     } else {
+      // while you fish, look down on the water from a little closer, with you and the bobber both in view
+      // … and come down to look at you when you hold up a catch
+      const F = GF.fishing,
+        f = (cam.fish = damp(cam.fish || 0, F.on || F.show ? 1 : 0, 2.8, dt)),
+        s = (cam.show = damp(cam.show || 0, F.show && F.show.t < 1.5 ? 1 : 0, 5, dt)),
+        wide = c.aspect > 1 ? 0.68 : 1; // held sideways there is less height to see it in, so closer still
       _n.copy(P.look).applyQuaternion(GF.spinTo(P.dir, cam.up, _r.copy(P.look).cross(P.dir), _q));
       GF.flatten(_n, cam.up).normalize();
       _v.copy(P.pos)
-        .addScaledVector(cam.up, hi - Math.max(0, P.h) * 0.12)
-        .addScaledVector(_n, -zoom);
+        .addScaledVector(cam.up, lerp(lerp(hi, (8.2 + P.pitch * 5) * wide, f), 4.3 * wide, s) - Math.max(0, P.h) * 0.12)
+        .addScaledVector(_n, -lerp(lerp(zoom, (3.4 + P.zoom * 0.2) * wide, f), 6.6 * wide, s));
       _u.copy(P.pos).addScaledVector(cam.up, 2.1);
+      if (f > 0.005) _u.lerp(_p.copy(P.pos).lerp(F.eye, 0.58).addScaledVector(cam.up, 0.7), f);
+      if (s > 0.005) _u.lerp(_p.copy(P.pos).addScaledVector(cam.up, 1.5), s);
     }
     if (!cam.ready) {
       cam.pos.copy(_v);
@@ -763,7 +774,7 @@
     c.up.copy(cam.up);
     c.lookAt(cam.at);
     const base = c.aspect > 1 ? 50 : 62;
-    cam.fov = damp(cam.fov, L ? 13 * Math.sin(Math.PI * clamp(L.k, 0, 1)) + (L.boost > 1 ? 6 : 0) : 0, 5, dt);
+    cam.fov = damp(cam.fov, L ? (GF.calm() ? 5 : 13) * Math.sin(Math.PI * clamp(L.k, 0, 1)) + (L.boost > 1 ? 6 : 0) : 0, 5, dt);
     if (Math.abs(c.fov - base - cam.fov) > 0.05) {
       c.fov = base + cam.fov;
       c.updateProjectionMatrix();
@@ -783,10 +794,20 @@
       k = S.tiers[t];
     return k && GF.models.has(m + '_' + k) ? m + '_' + k : m;
   };
+  // What you are holding right now.
+  P.inHand = () => {
+    const F = GF.fishing;
+    if (P.leap || F.show) return null;
+    if (F.on || F.back) return F.on && F.on.phase === 'lift' && F.on.t > 0.3 ? null : P.toolModel('rod');
+    return P.toolModel(P.swing >= 0 && P.shown ? P.shown : S.tool);
+  };
+  const _tip = new V3();
   P.draw = function () {
     if (cam.title) return;
     const t = U.uTime.value,
-      shown = P.swing >= 0 && P.shown ? P.shown : S.tool;
+      F = GF.fishing,
+      g = F.on,
+      tool = P.inHand();
     const ps = P.wet > 0.05 && P.onGround ? _p.copy(P.pos).addScaledVector(P.up, Math.sin(t * 3) * 0.05 * P.wet) : P.pos;
     GF.drawBean({
       pos: ps,
@@ -794,7 +815,16 @@
       suit: D.SUITS[S.suit] ? D.SUITS[S.suit].col : 0xff9fc4,
       hat: S.hat,
       pack: true,
-      tool: P.leap ? null : P.toolModel(shown),
+      tool,
+      tip: _tip,
+      aim: !g
+        ? undefined
+        : g.phase === 'bite'
+          ? -0.85 + Math.sin(t * 30) * 0.05
+          : g.phase === 'reel'
+            ? -1.45 - (g.tug || 0) * 0.5
+            : -1.0,
+      cheer: F.show ? smooth(0, 0.12, F.show.t) : g && g.phase === 'lift' ? smooth(0.2, 0.55, g.t) : 0,
       walk: P.walk,
       phase: P.phase,
       air: P.gliding ? 1.15 : P.leap ? 1 : P.air,
@@ -802,6 +832,7 @@
       swing: P.swing,
       blink: t % 4.3 < 0.13
     });
+    P.tip = tool && tool.startsWith('t_rod') ? _tip : null;
   };
 
   // ---------- star pads ----------

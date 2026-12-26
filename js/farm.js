@@ -413,7 +413,7 @@
       ? 'Too close to the water.'
       : w.ents.some(
             (e) =>
-              e.type !== 'sheep' &&
+              !T.roams(e) &&
               e.type !== 'wildgrass' &&
               e.dir.distanceTo(dir) * w.r < (e.type === 'plot' ? 0.75 : e.type === 'fence' ? 0.55 : (e.solid || 0.3) + 0.35)
           )
@@ -821,6 +821,7 @@
       }
     });
     GF.sheep.newDay(wish === 'lamb').forEach((x) => news.push(x));
+    GF.pets.newDay(news);
     T.regrow();
     if (GF.season().key !== before) {
       const s = GF.season();

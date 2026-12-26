@@ -20,6 +20,7 @@
     _l.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx || 0, ry || 0, rz || 0, 'YXZ')), s ? _s.set(s, s, s) : ONE);
 
   // a: { pos, q, suit, hat, pack, tool, walk 0..1, phase, air 0..1, lean, swing 0..1 or -1, squash, wave, blink, scale }
+  // aim: how high the tool arm points · cheer: both arms up · tip: is given the place of the end of a fishing rod
   GF.drawBean = function (a) {
     const w = a.walk || 0,
       ph = a.phase || 0,
@@ -49,19 +50,18 @@
       );
     }
     // arms: left (+X) then right (-X), which holds the tool
-    const sway = Math.sin(ph) * 0.85 * w;
+    const sway = Math.sin(ph) * 0.85 * w,
+      high = Math.max(air, (a.cheer || 0) * 1.3);
     G.draw(
       'bean_arm',
-      _r
-        .copy(_body)
-        .multiply(local(0.36, 0.95, 0, -sway + (a.wave ? 0 : 0), 0, air * 2.0 + (a.wave ? 2.5 + Math.sin(t * 9) * 0.3 : 0))),
+      _r.copy(_body).multiply(local(0.36, 0.95, 0, -sway, 0, high * 2.0 + (a.wave ? 2.5 + Math.sin(t * 9) * 0.3 : 0))),
       col
     );
     let rx = sway,
-      rz = -air * 2.0,
+      rz = -high * 2.0,
       sw = a.swing === undefined ? -1 : a.swing;
     if (a.tool || sw >= 0) {
-      rx = -0.75 + sway * 0.25;
+      rx = (a.aim === undefined ? -0.75 : a.aim) + sway * 0.25;
       rz = -air * 0.6;
     }
     if (sw >= 0) {
@@ -89,6 +89,7 @@
             )
           )
       );
+      if (a.tip && a.tool.startsWith('t_rod')) a.tip.set(0, 1.35, 0.36).applyMatrix4(_r);
     }
   };
 

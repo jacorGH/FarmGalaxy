@@ -146,7 +146,7 @@
         }
         // you catch it, or one of the sheep flying with you does
         const mine = b.p.distanceTo(c) < (S.powers.magnet ? 5 : 2.5),
-          sheep = mine ? null : GF.sheep.catcher(b.p);
+          sheep = mine ? null : GF.sheep.catcher(b.p) || GF.pets.catcher(b.p);
         if (mine || sheep) {
           b.done = true;
           got(b.p);

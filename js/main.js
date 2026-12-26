@@ -65,6 +65,17 @@
     GF.audio.wild = w.kind === 'world' && w.stage >= 4 && !w.special ? 1 : 0;
   };
 
+  // One part tripping over something must never freeze the whole farm: the rest carries on, and that part starts afresh.
+  const safe = (part, what, dt) => {
+    try {
+      part[what](dt);
+    } catch (e) {
+      oops(e);
+      if (part === GF.fishing) part.on = part.back = part.show = null;
+      if (part === GF.pets) part.dirty = true;
+    }
+  };
+
   // ---------- one step of time ----------
   let wasNight = null,
     late = 0;
@@ -73,15 +84,16 @@
     U.uTime.value += dt;
     if (!GF.paused()) {
       const was = S.time;
-      S.time += (dt * TAU) / D.DAY_SECONDS;
+      S.time += ((dt * TAU) / D.DAY_SECONDS) * ((GF.net.guest ? GF.net.slow : GF.calm()) ? D.CALM.day : 1); // the owner sets the pace
       if (!GF.net.guest) {
         const at = (h) => was < h && S.time >= h;
         if (at(Math.PI * 1.5)) GF.toast('It is getting late. A full sleep needs an early night.', 'sleep');
         if (at(Math.PI * 1.88)) GF.toast('Almost sunrise! Find your bed.', 'sleep');
         if (S.time >= TAU) {
           S.time = TAU - 0.001;
-          if (!late && !P.leap && !GF.fishing.on) {
+          if (!late && !P.leap && !GF.fishing.busy()) {
             late = 1;
+            GF.fishing.stop();
             GF.nap(() => {
               late = 0;
               GF.act.sleep({ passedOut: true });
@@ -98,16 +110,17 @@
       if (n && !P.cam.title && GF.bits.shower === S.day) GF.toast('Stardust is falling!', 'dust');
     }
     P.update(dt);
-    GF.sheep.update(dt);
+    safe(GF.sheep, 'update', dt);
+    safe(GF.pets, 'update', dt);
+    safe(GF.fishing, 'update', dt);
     if (!P.cam.title) {
-      GF.bits.update(dt);
-      GF.fishing.update(dt);
-      GF.market.updateRun(dt);
-      GF.quests.update(dt);
+      safe(GF.bits, 'update', dt);
+      safe(GF.market, 'updateRun', dt);
+      safe(GF.quests, 'update', dt);
     }
     GF.farm.weatherTick(dt, P.w);
     GF.ending.update(dt);
-    GF.net.update(dt);
+    safe(GF.net, 'update', dt);
   };
   // Outside the cottage door. `fresh` looks back at the cottage; otherwise you look out across the farm.
   const goHome = (fresh) => {
@@ -119,6 +132,7 @@
     if (fresh) f.negate();
     f.applyAxisAngle(d, fresh ? 0.45 : 1.2);
     P.spawn(h, d, f);
+    GF.pets.toYou();
     if (W.coverWorld() !== h) W.makeCover(h);
     GF.mood();
   };
@@ -166,13 +180,15 @@
     G.begin();
     T.draw(w);
     T.glow(w, dt);
-    GF.sheep.draw();
+    safe(GF.sheep, 'draw');
+    safe(GF.pets, 'draw');
     P.draw();
-    GF.net.draw();
+    safe(GF.net, 'draw');
+    if (!title) safe(GF.fishing, 'draw');
     GF.bits.draw(w);
     GF.comet.draw(dt);
     W.draw(w, dt);
-    if (!UI.sheetOpen()) GF.interact.draw();
+    if (!UI.sheetOpen()) safe(GF.interact, 'draw');
     G.end();
     G.updateParticles(dt);
     G.render();

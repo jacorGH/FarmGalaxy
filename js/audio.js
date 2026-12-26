@@ -330,6 +330,42 @@
       src.stop(t + d + 0.03);
       trem.stop(t + d + 0.03);
     },
+    woof: (p, s, k) => {
+      const c = A.ctx,
+        t = c.currentTime,
+        d = 0.17 / Math.sqrt(p),
+        g = c.createGain(),
+        src = c.createOscillator();
+      src.type = 'sawtooth';
+      src.frequency.setValueAtTime(190 * p, t);
+      src.frequency.exponentialRampToValueAtTime(400 * p, t + d * 0.22);
+      src.frequency.exponentialRampToValueAtTime(150 * p, t + d);
+      [
+        [560, 2.2, 1],
+        [1150, 4, 0.75],
+        [2300, 5, 0.2]
+      ].forEach(([f, q, v]) => {
+        const b = c.createBiquadFilter(),
+          bg = c.createGain();
+        b.type = 'bandpass';
+        b.Q.value = q;
+        b.frequency.setValueAtTime(f * 0.7 * Math.pow(p, 0.6), t);
+        b.frequency.linearRampToValueAtTime(f * 1.1 * Math.pow(p, 0.6), t + d * 0.25);
+        b.frequency.linearRampToValueAtTime(f * 0.65 * Math.pow(p, 0.6), t + d);
+        bg.gain.value = v;
+        src.connect(b);
+        b.connect(bg);
+        bg.connect(g);
+      });
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.27 * k, t + 0.012);
+      g.gain.setValueAtTime(0.27 * k, t + d * 0.42);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      g.connect(fx);
+      src.start(t);
+      src.stop(t + d + 0.03);
+      hiss({ f: 900 * p, to: 420 * p, d: 0.07, a: 0.004, v: 0.07 * k });
+    },
     BAA: (p, s, k) => {
       [0.34, 0.51].forEach((q, i) => {
         const c = A.ctx,
@@ -394,7 +430,20 @@
         });
       }
     },
-    reel: (p, s, k) => tone({ f: 1500, d: 0.014, type: 'square', lp: 3000, v: 0.05 * k })
+    plop: (p, s, k) => {
+      tone({ f: 640, to: 190, d: 0.12, v: 0.2 * k });
+      hiss({ f: 1500, to: 600, d: 0.14, v: 0.12 * k, at: 0.02 });
+    },
+    plip: (p, s, k) => tone({ f: 760, to: 1250, d: 0.06, v: 0.12 * k }),
+    bite: (p, s, k) => {
+      tone({ f: 330, to: 85, d: 0.17, v: 0.216 * k });
+      hiss({ f: 1300, to: 420, d: 0.24, v: 0.173 * k });
+      bell(24, 0.05, 0.14 * k, 0.5);
+      bell(31, 0.13, 0.14 * k, 0.7);
+    },
+    reel: (p, s, k) => {
+      for (let i = 0; i < 5; i++) tone({ f: 1350 + i * 90, d: 0.016, type: 'square', lp: 3200, v: 0.07 * k, at: i * 0.035 });
+    }
   };
   GF.sfx = function (name, o) {
     const c = A.ctx,

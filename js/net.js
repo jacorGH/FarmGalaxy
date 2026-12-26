@@ -250,11 +250,11 @@
       return;
     }
     GF.save();
-    peer = new window.Peer(PRE + code() + code(), OPTS);
+    const mine = (peer = new window.Peer(PRE + code() + code(), OPTS));
     let n = 0,
       ended = false;
     const dial = () => {
-      if (!peer || ended) return;
+      if (peer !== mine || ended) return; // you gave up on this code and are trying another one
       n++;
       say(n > 1 ? `Knocking again (${n})…` : 'Knocking…');
       const c = (host = peer.connect(PRE + room, { reliable: true }));
@@ -279,6 +279,7 @@
     peer.on('open', dial);
     peer.on('disconnected', () => revive());
     peer.on('error', (e) => {
+      if (peer !== mine) return;
       const t = e && e.type;
       if (t === 'peer-unavailable') {
         if (n < 5) setTimeout(dial, 2200);
@@ -369,11 +370,12 @@
           if (w.kind === 'moon' && w.def.hidden) w.found = W.by[w.def.hidden].found;
         });
         UI.refresh();
-        if (UI.sheetOpen() && UI.openId() !== 'coop' && UI.openId() !== 'sheep' && UI.openId() !== 'fish') GF.panels.again();
+        if (UI.sheetOpen() && UI.openId() !== 'coop' && UI.openId() !== 'sheep') GF.panels.again();
         break;
       case 'f':
         if (!N.guest) return;
         S.time = Math.abs(S.time - m.tm) > 0.03 ? m.tm : S.time;
+        N.slow = !!m.c;
         m.l.forEach(([id, wi, x, y, z]) => {
           const e = T.byId.get(id),
             w = W.list[wi];
@@ -505,8 +507,10 @@
     a: P.leap ? 1 : Math.round(P.air * 20) / 20,
     h: S.hat,
     u: S.suit,
-    tl: P.leap ? '' : P.toolModel(P.swing >= 0 && P.shown ? P.shown : S.tool) || '',
-    sw: swings
+    tl: P.inHand() || '',
+    f: GF.fishing.on && GF.fishing.on.phase !== 'lift' ? GF.fishing.on.p.toArray().map((x) => Math.round(x * 100) / 100) : 0,
+    sw: swings,
+    pt: N.guest ? undefined : GF.pets.pack()
   });
   N.update = function (dt) {
     N.others.forEach((o) => {
@@ -573,7 +577,7 @@
               ]);
           });
       });
-      all({ t: 'f', tm: S.time, l });
+      all({ t: 'f', tm: S.time, c: GF.calm() ? 1 : 0, l });
     }
   };
   N.draw = function () {
@@ -592,8 +596,16 @@
         phase: o.phase,
         air: o.air,
         swing: o.swing,
-        blink: (t + 1.7) % 3.9 < 0.13
+        blink: (t + 1.7) % 3.9 < 0.13,
+        tip: (o.tip = o.tip || new V3())
       });
+      // their fishing line
+      if (o.m.f && W.by[o.m.w] && String(o.m.tl).startsWith('t_rod')) {
+        const up = (o.up = o.up || new V3()).copy(o.p).sub(W.by[o.m.w].pos).normalize();
+        o.f = (o.f || new V3(...o.m.f)).lerp(new V3(...o.m.f), 0.3);
+        GF.fishing.drawBobber(o.f, up, 0);
+        GF.fishing.drawLine(o.tip, o.f, up, 0.35);
+      } else o.f = null;
     });
   };
 })((window.GF = window.GF || {}));

@@ -56,7 +56,7 @@
     S.tools[t] = true;
     GF.sfx('buy');
     GF.toast(
-      `${d.name} bought! ${t === 'shears' ? 'Penned sheep are ready after 3 days.' : t === 'rod' ? 'Stand by any water and press Fish.' : 'Brush a woolly sheep 3 days in a row for Super wool.'}`,
+      `${d.name} bought! ${t === 'shears' ? 'Stand by a woolly sheep and press the small Shear button.' : t === 'rod' ? 'Stand by any water and press Fish.' : 'Brush a woolly sheep 3 days in a row for Super wool.'}`,
       t
     );
     GF.sync();

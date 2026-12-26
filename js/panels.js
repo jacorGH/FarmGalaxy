@@ -480,7 +480,14 @@
     let h;
     if (tab === 'mine') {
       const hungry = l.filter((e) => e.penned && !e.fedToday).length;
-      h = `<p class="p">${plural(l.length, 'sheep', 'sheep')} across the galaxy. ${l.filter((e) => e.has).length} ready to shear, ${l.filter((e) => e.penned).length} in pens.</p>${hungry ? btn(`Feed ${plural(hungry, 'sheep', 'sheep')} (${S.bag.fodder || 0} fodder)`, 'feedall2', undefined, 'wide', !(S.bag.fodder > 0)) : ''}<div style="height:10px"></div>${l.map((e) => `<button class="row" data-do="open" data-a="sheep:${e.id}">${ic('sheep_' + e.breed)}<div class="t"><b>${esc(e.name)}</b> <span class="hearts">${UI.hearts(e)}</span><small>${esc(e.w.name)}. ${esc(GF.sheep.status(e))}</small></div></button>`).join('')}`;
+      h = `${S.pets
+        .map((p, i) => {
+          const e = GF.pets.list[i];
+          return `<button class="row" data-do="open" data-a="pet:${i}">${ic('dogface_' + p.coat)}<div class="t"><b>${esc(p.name)}</b> <span class="hearts">${UI.hearts(p)}</span><small>${p.stay && W.by[p.stay[0]] ? 'Waiting on ' + esc(W.by[p.stay[0]].name) : e ? 'Follows you everywhere' : ''}</small></div></button>`;
+        })
+        .join(
+          ''
+        )}<p class="p">${plural(l.length, 'sheep', 'sheep')} across the galaxy. ${l.filter((e) => e.has).length} ready to shear, ${l.filter((e) => e.penned).length} in pens.</p>${hungry ? btn(`Feed ${plural(hungry, 'sheep', 'sheep')} (${S.bag.fodder || 0} fodder)`, 'feedall2', undefined, 'wide', !(S.bag.fodder > 0)) : ''}<div style="height:10px"></div>${l.map((e) => `<button class="row" data-do="open" data-a="sheep:${e.id}">${ic('sheep_' + e.breed)}<div class="t"><b>${esc(e.name)}</b> <span class="hearts">${UI.hearts(e)}</span><small>${esc(e.w.name)}. ${esc(GF.sheep.status(e))}</small></div></button>`).join('')}`;
     } else
       h = `<p class="p">${GF.count('wild')} of 12 wild breeds, ${GF.count('mixed')} of 6 cross-breeds. Pet a sheep to meet its breed.</p><div class="grid">${Object.keys(
         D.BREEDS
@@ -557,6 +564,106 @@
     setTimeout(PN.again, guest() ? 400 : 0);
   };
 
+  // ---------- pets ----------
+  const coats = (kind, on, love, act2) =>
+    `<div class="grid three">${Object.keys(D.PETS[kind].coats)
+      .filter((k) => love !== null || !D.PETS[kind].coats[k].hearts)
+      .map((k) => {
+        const c = D.PETS[kind].coats[k],
+          shut = c.hearts && GF.pets.hearts({ love }) < c.hearts;
+        return `<button class="cell${k === on ? ' on' : ''}${shut ? ' off' : ''}" data-do="${act2}" data-a="${k}">${ic('dog_' + k)}<b>${c.name}</b>${shut ? `<span style="opacity:.7">at ${c.hearts} hearts</span>` : ''}</button>`;
+      })
+      .join('')}</div>`;
+  const nameBox = (v, save) =>
+    `<div style="display:flex;gap:9px"><input class="field" id="pet-name" maxlength="14" value="${esc(v)}" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Name">${save}</div>`;
+  let pup = { coat: 'sheepdog', name: '' };
+  const typed = () => {
+    const i = document.getElementById('pet-name');
+    return i ? i.value.trim() : '';
+  };
+  PN.adopt = function () {
+    if (!GF.pets.stray) {
+      UI.close();
+      return;
+    }
+    if (!pup.name) pup.name = GF.pets.name();
+    UI.sheet({
+      id: 'adopt',
+      title: 'Hello there!',
+      icon: 'heart',
+      html: `<div class="big">${ic('dog_' + pup.coat)}</div><p class="p" style="text-align:center">This pup followed the stardust all the way to your door, and would love to stay.</p><h4>What does your dog look like?</h4>${coats('dog', pup.coat, null, 'pupcoat')}<h4>Name</h4>${nameBox(pup.name, btn('Another', 'pupname', undefined, 'grey'))}<div style="height:14px"></div>${btn('Welcome home!', 'pupyes', undefined, 'wide')}`
+    });
+  };
+  DO.pupcoat = (k) => {
+    pup.name = typed() || pup.name;
+    pup.coat = k;
+    GF.sfx('tick');
+    PN.again();
+  };
+  DO.pupname = () => {
+    const was = typed();
+    for (let i = 0; i < 9 && (pup.name === was || !i); i++) pup.name = GF.pets.name();
+    GF.sfx('tick');
+    PN.again();
+  };
+  DO.pupyes = () => {
+    pup.name = typed() || pup.name;
+    UI.close();
+    act.call('adopt', { kind: 'dog', coat: pup.coat, name: pup.name });
+    pup = { coat: 'sheepdog', name: '' };
+  };
+  PN.pet = function (id) {
+    const i = +id,
+      p = S.pets[i],
+      e = GF.pets.list[i];
+    if (!p || !e) {
+      UI.close();
+      return;
+    }
+    const back = PN.petBack || UI.openId() === 'flock';
+    PN.petBack = back;
+    const c = D.PETS[p.kind].coats[p.coat],
+      days = S.day - p.since;
+    UI.sheet({
+      id: 'pet',
+      title: p.name,
+      icon: 'heart',
+      html: `<div class="big">${ic('dog_' + p.coat)}<h3>${c.name}</h3><span class="hearts" style="font-size:25px">${UI.hearts(p)}</span></div><p class="p" style="text-align:center">${days < 1 ? 'With you since today.' : `With you for ${plural(days, 'day')}.`} ${p.love >= 100 ? 'Best friends.' : 'Pets, treats and games of fetch bring you closer.'}</p>${row('heart', p.pet === S.day ? 'Petted today' : 'Would love a pet', 'The first one each day counts. The rest are just for fun.', '', p.pet === S.day ? 'good' : '')}${row('fish_minnow', p.treat === S.day ? 'Had a treat today' : 'Ready for a treat', 'Any fish from your bag. The cheapest one goes first.', '', p.treat === S.day ? 'good' : '')}${row('gift', p.dug === S.day ? 'Found a present today' : 'Might smell something today', 'Digs up one present a day. Better ones come with more hearts.', '', p.dug === S.day ? 'good' : '')}${guest() ? '' : `${btn(p.stay ? `Call ${esc(p.name)}` : `Let ${esc(p.name)} wait here`, 'petstay', i, 'wide blue')}<h4>Name</h4>${nameBox(p.name, btn('Save', 'petname', i))}<h4>Coat</h4>${coats(p.kind, p.coat, p.love, 'petcoat')}`}`,
+      back: back
+        ? () => {
+            PN.petBack = false;
+            PN.open('flock');
+          }
+        : null,
+      onClose: () => {
+        PN.petBack = false;
+      }
+    });
+    PN.petId = i;
+  };
+  DO.petstay = (i) => {
+    act.call('petStay', { i: +i, stay: !S.pets[+i].stay });
+    UI.close();
+  };
+  DO.petname = (i) => {
+    act.call('petLook', { i: +i, name: typed() });
+    document.activeElement && document.activeElement.blur();
+    GF.sfx('good');
+    PN.again();
+  };
+  DO.petcoat = (k) => {
+    const p = S.pets[PN.petId],
+      need = D.PETS[p.kind].coats[k].hearts || 0;
+    if (GF.pets.hearts(p) < need) {
+      GF.toast(`Reach ${need} hearts with ${p.name} to unlock this coat.`, 'heart');
+      GF.sfx('no');
+      return;
+    }
+    act.call('petLook', { i: PN.petId, coat: k });
+    GF.sfx('good');
+    PN.again();
+  };
+
   // ---------- play together ----------
   PN.coop = function () {
     const n = GF.net;
@@ -611,7 +718,7 @@
       title: 'Settings',
       icon: 'gear',
       back: fromMenu('settings'),
-      html: `<h4>Sound</h4>${slide('music', 'Music')}${slide('sound', 'Sounds')}<h4>Controls and picture</h4>${slide('look', 'Look speed')}${sw('fine', 'Best graphics', 'Turn off if the game feels slow or your phone gets warm')}<h4>Your farm</h4><p class="p">The game saves by itself all the time. A backup is a small file you can keep in Files or iCloud Drive.</p><div class="two">${btn('Save a backup', 'backup', undefined, 'blue')}${btn('Load a backup', 'restore', undefined, 'blue')}</div><div style="height:10px"></div>${btn('Start over', 'startover', undefined, 'wide grey')}<h4 style="margin-top:20px">About</h4><p class="p"><b>Galaxy Farm</b> ${GF.VERSION}<br>© 2026 Jacob Cooper. All rights reserved.<br>Questions or ideas: jacoblc22@gmail.com</p>${btn('Thanks and licenses', 'open', 'credits', 'wide grey')}`,
+      html: `<h4>Pace</h4>${sw('fast', 'Fast pace', 'Quick running, quick leaps and short days. Turn it off to take things slower.')}<h4>Sound</h4>${slide('music', 'Music')}${slide('sound', 'Sounds')}<h4>Controls and picture</h4>${slide('look', 'Look speed')}${sw('fine', 'Best graphics', 'Turn off if the game feels slow or your phone gets warm')}<h4>Your farm</h4><p class="p">The game saves by itself all the time. A backup is a small file you can keep in Files or iCloud Drive.</p><div class="two">${btn('Save a backup', 'backup', undefined, 'blue')}${btn('Load a backup', 'restore', undefined, 'blue')}</div><div style="height:10px"></div>${btn('Start over', 'startover', undefined, 'wide grey')}<h4 style="margin-top:20px">About</h4><p class="p"><b>Galaxy Farm</b> ${GF.VERSION}<br>© 2026 Jacob Cooper. All rights reserved.<br>Questions or ideas: jacoblc22@gmail.com</p>${btn('Thanks and licenses', 'open', 'credits', 'wide grey')}`,
       ready: (b) => {
         b.querySelectorAll('[data-set]').forEach((i) => {
           i.oninput = () => {
@@ -659,7 +766,11 @@
           'Leaping',
           'Turn until another world is in the gold ring, then press LEAP. Steer in flight to catch stardust, and tap to boost. Too far? Hop there by way of a nearer world.'
         ],
-        ['hammer', 'The green button', 'It always offers the most useful thing nearby. You can also tap things directly.'],
+        [
+          'hammer',
+          'The green button',
+          'It always offers the most useful thing nearby. When there are two good choices, like Pet and Shear, a small second button shows up beside it. You can also tap things directly.'
+        ],
         ['hoe', 'Tools', 'Tap the tool button, or hold your finger on the ground. Hold on a sheep for its own ring.'],
         [
           'seeds',
@@ -667,6 +778,11 @@
           'Dig, plant, water every day, harvest when it glows and sways. Crops that miss their season wither, except on their home world.'
         ],
         ['water', 'Water', 'Fill your can at any pond. Rain, sprinklers and the Rain Can power help later on.'],
+        [
+          'rod',
+          'Fishing',
+          'The shadows in the water are fish. Stand at the edge and press Fish, or tap the water where you want the bobber. When it goes right under, press Pull! and keep pressing to reel it in.'
+        ],
         [
           'fence',
           'Pens and wool',
@@ -678,6 +794,11 @@
           'Pet, feed and brush your sheep. Happy pairs have lambs, and different breeds can make something new.'
         ],
         [
+          'dogface_sheepdog',
+          'Your dog',
+          'A pup turns up at your door on day 3. It follows you everywhere, even through the sky. Tap it to play fetch, give it a fish, or round up loose sheep into the nearest pen.'
+        ],
+        [
           'drop',
           'Restoring worlds',
           'Clear it, then use the star beacon. Each step brings the world back to life, opens more plots and raises your farm level.'
@@ -687,7 +808,8 @@
           'sleep',
           'Days',
           'The arch at the top shows the time: the sun by day, the moon by night. Sleep in your cottage before the moon passes the top to wake up fully rested.'
-        ]
+        ],
+        ['gear', 'Too fast?', 'Turn off Fast pace in Settings for slower running, slower leaps and longer days.']
       ]
         .map(([i, t, s]) => row(i, t, s))
         .join('')

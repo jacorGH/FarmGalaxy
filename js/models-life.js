@@ -41,7 +41,7 @@
       m.add(S.sph(0.021 * k, 6, 5), { p: [s * 0.135 * k + 0.018, y + 0.035 * k, z + 0.03 * k], c: 0xffffff, glow: 0.6 });
       m.add(S.sph(0.06 * k, 8, 5), { p: [s * 0.235 * k, y - 0.085 * k, z - 0.045 * k], s: [1, 0.6, 0.35], c: 0xff6f9a });
     });
-    m.add(S.tor(0.05 * k, 0.012 * k, 5, 10, Math.PI), { p: [0, y - 0.055 * k, z + 0.012], r: [0, 0, Math.PI], c: INK });
+    m.add(S.tor(0.05 * k, 0.014 * k, 5, 10, Math.PI), { p: [0, y - 0.055 * k, z + 0.032 * k], r: [0, 0, Math.PI], c: INK });
   };
   model('bean_face', (m) => face(m, 1.02, 0.365), { outline: false, ground: false, shadow: false });
   model(
@@ -51,7 +51,7 @@
         m.add(S.box(0.1, 0.024, 0.03, 0.01), { p: [s * 0.135, 1.02, 0.375], c: INK });
         m.add(S.sph(0.06, 8, 5), { p: [s * 0.235, 0.935, 0.32], s: [1, 0.6, 0.35], c: 0xff6f9a });
       });
-      m.add(S.tor(0.05, 0.012, 5, 10, Math.PI), { p: [0, 0.965, 0.377], r: [0, 0, Math.PI], c: INK });
+      m.add(S.tor(0.05, 0.014, 5, 10, Math.PI), { p: [0, 0.965, 0.397], r: [0, 0, Math.PI], c: INK });
     },
     { outline: false, ground: false, shadow: false }
   );
@@ -88,8 +88,28 @@
       m.add(S.box(0.54, 0.2, 0.3, 0.08), { p: [0, 0.95, -0.44], c: 0xa86a3a, c2: 0xd79a62 });
       m.add(S.box(0.13, 0.13, 0.06, 0.03), { p: [0, 0.83, -0.59], c: 0xffd257 });
       m.add(S.cyl(0.13, 0.13, 0.62, 10), { p: [0, 1.1, -0.44], r: [0, 0, Math.PI / 2], c: 0x6fc0e8, c2: 0xb9e8ff });
-      [-0.2, 0.2].forEach((x) =>
-        m.add(S.tor(0.4, 0.035, 5, 16, 2.4), { p: [x, 0.78, -0.02], r: [0, Math.PI / 2, 0.3], c: 0x7a4a2a })
+      // straps: round the shoulders, clear of the face
+      const on = (deg, y, r) => [Math.sin((deg * Math.PI) / 180) * r, y, Math.cos((deg * Math.PI) / 180) * r];
+      const strap = [
+        on(152, 1.12, 0.37),
+        on(112, 1.13, 0.375),
+        on(78, 1.02, 0.4),
+        on(60, 0.84, 0.41),
+        on(56, 0.66, 0.42),
+        on(72, 0.52, 0.42),
+        on(110, 0.47, 0.42),
+        on(150, 0.5, 0.42)
+      ];
+      [-1, 1].forEach((s) =>
+        m.add(
+          S.tube(
+            strap.map((p) => [p[0] * s, p[1], p[2]]),
+            0.036,
+            0.036,
+            6
+          ),
+          { c: 0x7a4a2a, c2: 0x9a6338 }
+        )
       );
     },
     { ground: false }
@@ -1114,6 +1134,25 @@
     }
   };
   D.FISH.forEach((f) => model('fish_' + f.id, F[f.id] || F.minnow, { ground: false }));
+
+  model(
+    'bobber',
+    (m) => {
+      m.add(S.sph(0.17, 14, 10), {
+        s: [1, 1.08, 1],
+        cf: (x, y) => S.C(y > 0.02 ? 0xf0443a : 0xfffaf0)
+      });
+      m.add(S.tor(0.172, 0.022, 5, 16), { p: [0, 0.02, 0], r: [Math.PI / 2, 0, 0], c: 0xffffff });
+      m.add(S.cyl(0.026, 0.03, 0.2, 7), { p: [0, 0.24, 0], c: 0xffd257, c2: 0xfff0a8 });
+      m.add(S.sph(0.042, 7, 5), { p: [0, 0.35, 0], c: 0xf0443a });
+    },
+    { ground: false, shadow: false }
+  );
+  model('string', (m) => m.add(S.cyl(0.013, 0.013, 1, 5), { c: 0xffffff, glow: 0.55 }), {
+    ground: false,
+    shadow: false,
+    outline: false
+  });
 
   // ---------- pictures for the menus ----------
   const item = (id, fn) => model('i_' + id, fn, { ground: false });

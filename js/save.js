@@ -34,7 +34,7 @@
 
   // ---------- settings ----------
   GF.settings = Object.assign(
-    { music: 0.55, sound: 0.8, look: 1, fine: true },
+    { music: 0.55, sound: 0.8, look: 1, fine: true, fast: true },
     (() => {
       try {
         return JSON.parse(read(SETTINGS)) || {};
@@ -43,6 +43,8 @@
       }
     })()
   );
+  // Calm: slower running, leaps and days, for anyone who turns off Fast pace. Star runs are always fast, so medals stay fair.
+  GF.calm = () => GF.settings.fast === false && !GF.market.run;
   GF.applySettings = function () {
     const C = GF.settings;
     GF.audio.setMusic(C.music);
@@ -207,6 +209,7 @@
     W.clearCover();
     GF.sheep.followers = [];
     GF.sheep.carried = null;
+    GF.pets.dirty = true;
     W.list.forEach((w) => {
       w.ponds.forEach((p) => {
         if (p.mesh) {

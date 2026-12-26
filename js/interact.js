@@ -133,23 +133,36 @@
       GF.toast(`Can filled: ${m} waters.`, 'water');
       GF.track('refills');
     },
-    fish(body) {
+    fish(body, aim) {
       if (S.tools.rod === false) {
         GF.toast(`Pip sells a fishing rod for ${D.TOOLS.rod.price} coins at Star Market.`, 'rod');
         return;
       }
-      if (tired(D.FISH_ENERGY)) return;
-      spend(D.FISH_ENERGY);
-      GF.fishing.start(P.w, body);
+      if (tired(D.FISH_ENERGY)) return; // it only costs energy once you catch something
+      GF.fishing.cast(body, aim);
     },
     shear(e) {
       if (!e.has) {
         GF.toast(`${e.name}: ${GF.sheep.status(e)}.`, 'lamb');
         return;
       }
-      face(e.vis);
-      swing('shears');
-      act.call('shear', { id: e.id, luck: chance(GF.tier('shears').extra) });
+      const cut = () => {
+        if (!e.has || e.w !== P.w) return;
+        face(e.vis);
+        swing('shears');
+        act.call('shear', { id: e.id, luck: chance(GF.tier('shears').extra) });
+      };
+      // days of brushing would be lost, so make sure
+      const left = D.BRUSH_DAYS - e.brush,
+        worth = (g) => GF.fmt(D.GOODS[D.woolId(e.breed, g)].sell);
+      if (e.brush > 0 && left > 0 && S.tools.brush)
+        GF.ui.ask(
+          `Shear ${e.name} already?`,
+          `${GF.plural(left, 'more day')} of brushing makes Super wool, worth ${worth(2)} coins instead of ${worth(GF.sheep.grade(e))}.`,
+          'Shear now',
+          cut
+        );
+      else cut();
     },
     brush(e) {
       if (!e.has) {
@@ -168,6 +181,11 @@
       face(e.vis);
       swing('hand');
       act.call('pet', { id: e.id });
+    },
+    pat(e) {
+      face(e.vis);
+      swing('hand');
+      GF.pets.pat(e);
     },
     fence(dir) {
       if (S.inv.wood < 1) {
@@ -271,18 +289,27 @@
               : null;
         return direct ? job('build', '', () => GF.toast(D.BUILDS[e.kind].note, 'build')) : null;
       case 'sheep': {
+        // Never shears unless the shears are in your hand: shearing has a button of its own (see I.alt).
         const own = (k) => S.tools[k] !== false;
-        if (t === 'shears' && own('shears')) return job('shears', 'Shear', () => J.shear(e));
-        if (t === 'brush' && own('brush')) return job('brush', 'Brush', () => J.brush(e));
+        if (t === 'shears' && own('shears') && e.has) return job('shears', 'Shear', () => J.shear(e));
+        if (t === 'brush' && own('brush') && e.has && !e.brushed) return job('brush', 'Brush', () => J.brush(e));
         if (direct && t === 'hand') return job('lamb', e.name, () => GF.ui.sheepRing(e));
-        if (e.has && own('shears') && !e.lamb) {
-          if (own('brush') && !e.brushed && e.brush > 0 && e.brush < D.BRUSH_DAYS)
-            return job('brush', 'Brush', () => J.brush(e));
-          return job('shears', 'Shear', () => J.shear(e));
-        }
+        if (!e.petted) return job('heart', 'Pet', () => J.pet(e));
+        if (own('brush') && e.has && !e.brushed && e.brush > 0 && e.brush < D.BRUSH_DAYS)
+          return job('brush', 'Brush', () => J.brush(e));
         if (!e.fedToday && e.penned && (S.bag.fodder || 0) > 0)
           return job('fodder', 'Feed', () => act.call('feed', { id: e.id }));
-        return job('heart', e.petted ? e.name : 'Pet', () => (e.petted ? GF.ui.sheepRing(e) : J.pet(e)));
+        return job('lamb', e.name, () => GF.ui.sheepRing(e));
+      }
+      case 'pet': {
+        if (e.stray) return job('dogface_sheepdog', 'Say hello', () => GF.panels.open('adopt'));
+        const p = GF.pets.info(e);
+        if (GF.net.guest) return job('heart', 'Pet', () => J.pat(e));
+        if (direct) return job('dogface_' + GF.pets.coat(e), p.name, () => GF.ui.petRing(e));
+        // on the green button only with empty hands, standing still, so it never gets in the way of your work
+        if (t !== 'hand' || P.speed > 1 || !/^(follow|stay)$/.test(e.mode)) return null;
+        if (p.pet !== S.day) return job('heart', 'Pet', () => J.pat(e));
+        return e.mode === 'follow' ? job('ball', 'Fetch', () => GF.pets.throwBall(e)) : null;
       }
       default:
         return null;
@@ -306,6 +333,7 @@
   const RANK = { harvest: 9 };
   I.best = function () {
     if (P.leap || P.busy) return null;
+    if (GF.fishing.on) return GF.fishing.button();
     const w = P.w,
       t = S.tool,
       carry = GF.sheep.carried;
@@ -331,6 +359,7 @@
       else if (l === 'Shear' || l === 'Pick' || l === 'Collect') s -= 0.9;
       else if (l === 'Plant') s += t === 'seed' ? -0.6 : 1.4;
       else if (l === 'Water') s += t === 'water' ? -0.8 : t === 'seed' || t === 'hoe' ? 1.6 : 0;
+      else if (e.type === 'pet') s += e.stray ? -1 : 2.6;
       else if (l === 'Pet' || (e.type === 'sheep' && l === e.name)) s += 1.3;
       else if (e.type === 'prop' || e.type === 'weed')
         s += t === 'hammer' ? -0.8 : t === 'hoe' || t === 'seed' || t === 'fence' || t === 'build' ? 2.2 : 0.3;
@@ -349,7 +378,7 @@
       if (!no || bs > 2.2)
         return { icon: 'hoe', label: 'Dig', dir: d.dir, q: d.q, ghost: 'plot', bad: !!no, go: () => J.plow(d.dir) };
     }
-    if (t === 'fence' && bs > 0.2 && !(best && best.e && best.e.type !== 'fence' && best.e.type !== 'sheep' && bs < 0.8)) {
+    if (t === 'fence' && bs > 0.2 && !(best && best.e && best.e.type !== 'fence' && !T.roams(best.e) && bs < 0.8)) {
       const d = GF.farm.fenceSpot(w, spotAhead(1.7), P.look),
         no = GF.farm.fenceProblem(w, d.dir);
       return { icon: 'fence', label: 'Fence', dir: d.dir, q: d.q, ghost: 'fence', bad: !!no, go: () => J.fence(d.dir) };
@@ -377,6 +406,36 @@
     }
     return best;
   };
+  // A second, smaller button beside the green one, for when there are two good choices: Pet or Shear, Fill or Fish.
+  I.alt = function () {
+    if (P.leap || P.busy || GF.fishing.on || GF.sheep.carried) return null;
+    const b = I.now;
+    if (S.tools.shears !== false) {
+      let e = b && b.e && b.e.type === 'sheep' && b.e.has ? b.e : null,
+        bd = 2.5;
+      if (!e)
+        for (const x of P.w.ents) {
+          if (x.type !== 'sheep' || !x.has) continue;
+          const d = x.dir.distanceTo(P.dir) * P.w.r;
+          if (d < bd) {
+            bd = d;
+            e = x;
+          }
+        }
+      if (e && !(b && b.label === 'Shear')) return { icon: 'shears', label: 'Shear', e, go: () => J.shear(e) };
+      if (e && !e.petted) return { icon: 'heart', label: 'Pet', e, go: () => J.pet(e) };
+    }
+    if (b && b.label === 'Fill can' && S.tools.rod !== false)
+      return { icon: 'rod', label: 'Fish', go: () => J.fish(I.waterNear().body) };
+    if (b && b.label === 'Fish' && S.can < GF.maxCan())
+      return { icon: 'water', label: 'Fill', go: () => J.refill(I.waterNear().body) };
+    return null;
+  };
+  I.pressAlt = function () {
+    I.now = I.best();
+    const a = I.alt();
+    if (a) a.go();
+  };
   I.press = function () {
     const b = I.best();
     if (b) {
@@ -403,8 +462,13 @@
     ray.setFromCamera(ndc, G.camera);
     const w = P.w,
       r = ray.ray;
+    if (GF.fishing.on) {
+      GF.fishing.tap(T.groundHit(r, w));
+      return;
+    }
     if (!GF.sheep.carried) {
-      const e = T.pick(r, w, P.pos, REACH);
+      let e = T.pick(r, w, P.pos, REACH);
+      if (e && e.type === 'pet' && !e.stray && S.tool !== 'hand') e = T.pick(r, w, P.pos, REACH, (x) => x.type === 'pet') || e; // with a tool in hand, work comes first
       if (e) {
         const o = I.offer(e, true);
         if (o) {
@@ -427,7 +491,7 @@
         t = S.tool;
       if (wt && !wt.lava) {
         if (t === 'water') J.refill(wt.body);
-        else if (t === 'rod' || S.tools.rod !== false) J.fish(wt.body);
+        else if (t === 'rod' || S.tools.rod !== false) J.fish(wt.body, d);
         else J.refill(wt.body);
         if (wt.body) w.ripple(wt.body, w.ground(d));
         return;
@@ -477,6 +541,7 @@
     GOOD = new THREE.Color(0xbfffd0),
     BAD = new THREE.Color(0xff8f8f),
     GOLD = new THREE.Color(0xffe27a),
+    PALE = new THREE.Color(0xffffff),
     flat = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), Math.PI / 2);
   const TOP = {
     ewe: 7.6,
@@ -496,8 +561,9 @@
     treasure: 1.5
   }; // big things get an arrow above them
   I.draw = function () {
-    const b = I.now;
-    if (!b || P.leap || P.cam.title) return;
+    const b = I.now,
+      o = I.other;
+    if (P.leap || P.cam.title) return;
     const w = P.w,
       t = G.U.uTime.value,
       ring = (dir, r, c, h) => {
@@ -505,6 +571,9 @@
         GF.stand(dir, _u, _q);
         G.put('ring', w.ground(dir, 0.12 + (h || 0)), _q.multiply(flat), r * (1 + Math.sin(t * 5) * 0.04), c);
       };
+    // the sheep the small button is for, when it is not the same one
+    if (o && o.e && o.e.w === w && !(b && b.e === o.e)) ring(o.e.dir, 0.95, PALE);
+    if (!b) return;
     if (b.dir) {
       if (b.ghost === 'fence' && !b.bad) G.put('fence', w.ground(b.dir, 0.05 + Math.sin(t * 5) * 0.03), b.q, 0.98);
       else ring(b.dir, b.r || (b.ghost === 'plot' ? 0.95 : 0.7), b.bad ? BAD : GOOD);
@@ -513,9 +582,9 @@
       GF.tangents(e.dir, _u);
       GF.stand(e.dir, _u.applyAxisAngle(e.dir, t * 1.6), _q);
       G.put('arrow', w.ground(e.dir, TOP[e.type === 'build' ? e.kind : e.type] + Math.sin(t * 4) * 0.14), _q, 1.15);
-    } else if (b.e) {
+    } else if (b.e && b.label !== 'Fetch') {
       const e = b.e;
-      ring(e.type === 'sheep' ? e.dir : e.dir, Math.max(0.6, e.type === 'plot' ? 1.0 : (e.solid || e.size) + 0.3), GOLD);
+      ring(e.dir, Math.max(0.6, e.type === 'plot' ? 1.0 : (e.solid || e.size) + 0.3), GOLD);
     }
   };
 })((window.GF = window.GF || {}));

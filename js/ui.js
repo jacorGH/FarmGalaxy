@@ -146,9 +146,10 @@
     f.appendChild(d);
     setTimeout(() => d.remove(), 1300);
   };
-  UI.bubble = (e, text) => {
+  UI.bubble = (e, text, look) => {
     if (e.w !== P.w) return;
     const d = UI.bubbleAt(e.vis || e.pos, e.dir, text, 1.75);
+    if (d && look) d.classList.add(look);
     if (d) talk.push({ d, e });
   };
   // Bubbles stay with whoever is speaking, even in mid-flight.
@@ -355,11 +356,20 @@
     } else if (b) {
       putIcon(a.firstElementChild, b.icon);
       set(a.lastElementChild, esc(b.label));
-      a.className = b.bad ? 'bad' : '';
+      a.className = b.hot ? 'hot' : b.bad ? 'bad' : '';
     } else {
       putIcon(a.firstElementChild, t === 'build' ? 'b_' + S.build : t === 'seed' ? 'seeds' : t);
       set(a.lastElementChild, '');
       a.className = 'none';
+    }
+    // the small one beside it
+    const c = (GF.interact.other = GF.net.watching || stomp ? null : GF.interact.alt()),
+      al = $('b-alt');
+    al.hidden = !c;
+    if (c) {
+      putIcon(al.firstElementChild, c.icon);
+      set(al.lastElementChild, esc(c.label));
+      if (c.label === 'Shear') UI.once('shear', () => GF.toast('The green button pets. The small one shears.', 'shears'));
     }
     // jump and leap
     const j = $('b-jump'),
@@ -416,7 +426,7 @@
   function hint() {
     const h = GF.quests.hint(),
       el = $('hint');
-    if (!h || P.leap || UI.sheetOpen() || P.busy) {
+    if (!h || P.leap || UI.sheetOpen() || P.busy || GF.fishing.on || GF.fishing.show) {
       if (!el.hidden) el.hidden = true;
       return;
     }
@@ -589,6 +599,12 @@
     return '♥'.repeat(n) + '<i>' + '♥'.repeat(5 - n) + '</i>';
   };
   UI.hearts = hearts;
+  // Says something one time on this farm, and never again.
+  UI.once = (k, f) => {
+    if (S.tips[k] || GF.net.guest) return;
+    S.tips[k] = 1;
+    f();
+  };
   UI.sheepRing = function (e) {
     const s = project(e.vis.clone().addScaledVector(e.dir, 0.8)) || { x: window.innerWidth / 2, y: window.innerHeight / 2 },
       own = (k) => S.tools[k] !== false,
@@ -597,15 +613,56 @@
         { icon: 'heart', label: e.petted ? 'Petted' : 'Pet', go: () => J.pet(e) },
         { icon: 'hand', label: 'Carry', go: () => GF.sheep.pickUp(e) }
       ];
-    if (e.has && own('shears')) it.push({ icon: 'shears', label: 'Shear', go: () => J.shear(e) });
     if (e.has && own('brush') && !e.brushed) it.push({ icon: 'brush', label: 'Brush', go: () => J.brush(e) });
     if (!e.fedToday)
       it.push({ icon: 'fodder', label: 'Feed', locked: !(S.bag.fodder > 0), go: () => GF.act.call('feed', { id: e.id }) });
     if (S.powers.whistle)
       it.push({ icon: 'whistle', label: GF.sheep.followers.length ? 'Stay' : 'Follow', go: () => GF.sheep.whistle() });
     it.push({ icon: 'book', label: 'About', go: () => GF.panels.open('sheep', e.id) });
+    // Pet is at the top, so Shear goes at the bottom, as far away as it can be
+    if (e.has && own('shears'))
+      it.splice(Math.ceil(it.length / 2), 0, { icon: 'shears', label: 'Shear', go: () => J.shear(e) });
     GF.sheep.meet(e.breed);
     UI.ring(it, s.x, s.y, `${esc(e.name)}<small class="hearts">${hearts(e)}</small><small>${esc(GF.sheep.status(e))}</small>`);
+  };
+  UI.petRing = function (e) {
+    const s = project(e.vis.clone().addScaledVector(e.dir, 0.6)) || { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+      p = GF.pets.info(e),
+      N = GF.pets,
+      full = p.treat === S.day,
+      stay = e.mode === 'stay';
+    UI.ring(
+      [
+        { icon: 'heart', label: 'Pet', go: () => GF.interact.jobs.pat(e) },
+        {
+          icon: 'ball',
+          label: 'Fetch',
+          locked: stay,
+          go: () => (stay ? GF.toast(`Ask ${p.name} to come along first.`, 'ball') : N.throwBall(e))
+        },
+        {
+          icon: N.treatFor() ? 'fish_' + N.treatFor().id : 'fish_minnow',
+          label: full ? 'Full' : 'Treat',
+          locked: full || !N.treatFor(),
+          go: () => GF.act.call('petTreat', { i: e.i })
+        },
+        {
+          icon: 'lamb',
+          label: 'Round up',
+          locked: stay,
+          go: () => (stay ? GF.toast(`Ask ${p.name} to come along first.`, 'lamb') : N.roundUp(e))
+        },
+        {
+          icon: stay ? 'whistle' : 'hand',
+          label: stay ? 'Come' : 'Stay',
+          go: () => GF.act.call('petStay', { i: e.i, stay: !stay })
+        },
+        { icon: 'book', label: 'About', go: () => GF.panels.open('pet', e.i) }
+      ],
+      s.x,
+      s.y,
+      `${esc(p.name)}<small class="hearts">${hearts(p)}</small><small>${stay ? 'waiting here' : 'follows you'}</small>`
+    );
   };
   UI.do.whistle = () => GF.sheep.whistle();
 

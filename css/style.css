@@ -97,7 +97,7 @@ input {
   display: inline-block;
   width: 1.6em;
   height: 1.6em;
-  background: url('../art/icons.webp?v=2.0.1') no-repeat 0 0;
+  background: url('../art/icons.webp?v=2.1.0') no-repeat 0 0;
   vertical-align: middle;
   flex: none;
   font-style: normal;
@@ -542,6 +542,62 @@ input {
 #b-act.stomp {
   background: radial-gradient(circle at 50% 28%, #ffe89a, #ff8a2b);
 }
+/* something needs doing right now, like a fish on the line */
+#b-act.hot {
+  background: radial-gradient(circle at 50% 28%, #fff3a8, #ffb01f);
+  animation: hot 0.42s infinite alternate;
+}
+#b-act.hot span {
+  color: #5a2a00;
+  text-shadow: none;
+  font-size: 15px;
+}
+@keyframes hot {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.13);
+  }
+}
+/* a second, smaller choice next to the green button */
+#b-alt {
+  position: absolute;
+  right: calc(var(--sr) + 108px);
+  bottom: calc(var(--sb) + 162px);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, #fffdf6, #d9d2ea);
+  border: 3px solid var(--line);
+  box-shadow:
+    0 4px 0 rgba(18, 10, 34, 0.6),
+    inset 0 2px 0 rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+/* the seed and building tray needs that spot, so it moves up next to the tool button */
+@media not all and (orientation: landscape) and (max-height: 520px) {
+  #tray:not([hidden]) ~ #b-alt {
+    right: calc(var(--sr) + 90px);
+    bottom: calc(var(--sb) + 246px);
+  }
+}
+#b-alt[hidden] {
+  display: none;
+}
+#b-alt:active {
+  transform: translateY(3px);
+}
+#b-alt .ic {
+  font-size: 22px;
+}
+#b-alt span {
+  font: 400 11px/1 var(--big);
+  color: #2a1a48;
+}
 #b-tool {
   position: absolute;
   right: calc(var(--sr) + 22px);
@@ -822,6 +878,12 @@ body.running #quest {
   padding: 3px 11px;
   font: 400 14px/1.2 var(--big);
   animation: bubble 1.5s forwards;
+}
+.bubble.bang {
+  background: var(--gold);
+  color: #3a1a00;
+  padding: 2px 15px 4px;
+  font-size: 30px;
 }
 @keyframes bubble {
   0% {
@@ -1231,6 +1293,12 @@ body.sheeted #toasts {
   gap: 9px;
   margin-bottom: 14px;
 }
+.grid.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.grid.three .ic {
+  font-size: 62px;
+}
 .cell {
   position: relative;
   display: flex;
@@ -1530,72 +1598,6 @@ h4:first-child {
   display: none;
 }
 
-/* fishing */
-.fish-game {
-  display: flex;
-  gap: 16px;
-  align-items: stretch;
-  justify-content: center;
-  height: 300px;
-}
-.fish-water {
-  position: relative;
-  width: 84px;
-  border-radius: 18px;
-  overflow: hidden;
-  border: 4px solid var(--line);
-  background: linear-gradient(#8fe6f0, #2c86d0 55%, #153f86);
-}
-.fish-bar {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.35);
-  border: 3px solid #fff;
-}
-.fish-bar.hit {
-  background: rgba(141, 240, 138, 0.55);
-  border-color: #c9ffc4;
-}
-.fish-it {
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 30px;
-}
-.fish-prog {
-  position: relative;
-  width: 22px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 3px solid var(--line);
-  overflow: hidden;
-}
-.fish-prog span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(#a6f09a, #4bb054);
-}
-.reel {
-  flex: 1;
-  max-width: 170px;
-  border-radius: 26px;
-  background: radial-gradient(circle at 50% 28%, #ffa9c8, #f0588e);
-  border: 4px solid var(--line);
-  box-shadow:
-    0 6px 0 rgba(18, 10, 34, 0.6),
-    inset 0 3px 0 rgba(255, 255, 255, 0.4);
-  font: 400 25px/1.15 var(--big);
-  touch-action: none;
-}
-.reel.held {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 rgba(18, 10, 34, 0.6);
-}
-
 /* title, story and ending */
 #title,
 #cover {
@@ -1752,6 +1754,10 @@ h4:first-child {
     bottom: calc(var(--sb) + 112px);
     right: calc(var(--sr) + 106px);
   }
+  #b-alt {
+    right: calc(var(--sr) + 23px);
+    bottom: calc(var(--sb) + 188px);
+  }
   #b-whistle {
     bottom: calc(var(--sb) + 130px);
   }
@@ -1770,9 +1776,6 @@ h4:first-child {
   .news,
   .arrive {
     top: calc(var(--st) + 94px);
-  }
-  .fish-game {
-    height: 190px;
   }
   .logo {
     font-size: 66px;

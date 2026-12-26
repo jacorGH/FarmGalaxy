@@ -12,11 +12,14 @@ Somewhere past the edge of the map, somebody very large is fast asleep. It might
 - Grow 22 crops through four seasons, including one that every world teaches you
 - Raise 18 breeds of sheep, with names, hearts, lambs and six secret cross-breeds
 - Whistle, and your flock flies beside you to other planets, catching stardust on the way
+- Give a home to the pup that turns up at your door. Choose its coat and name, play fetch, and send it out to round up your sheep
 - Restore 11 sleeping worlds step by step, from bare rock to full bloom
 - Learn 10 star powers, from double jumps to a woolly glider
-- Fish for 16 kinds of fish, win star runs, fill orders, earn 24 badges and try on hats
+- Fish right in the water: spot a shadow, cast near it, and pull when the bobber goes under. There are 16 kinds
+- Win star runs, fill orders, earn 28 badges and try on hats
 - Build sprinklers, beehives, windmills, Star Pads and more
 - Farm together with a friend over the internet
+- Play fast, or turn off Fast pace in Settings for slower running, slower leaps and longer days
 
 The game saves by itself, works without internet, and has no ads and nothing to buy.
 
@@ -29,6 +32,7 @@ Open the game's web page on a phone, tablet or computer. On an iPhone, tap Share
 | Walk | Drag on the lower left | W A S D |
 | Look | Drag anywhere else | Drag with the mouse |
 | Do the useful thing nearby | Green button, or tap it | E |
+| The other choice, like Shear next to Pet | Small button beside it | X |
 | Jump | Pink button | Space |
 | Leap to a world | Gold button | F |
 | Tools | Tool button, or hold a finger on the ground | Q, or 1 to 0 |
@@ -45,6 +49,7 @@ There is nothing to build or install. `index.html` loads the files below in orde
 | `js/worlds.js`, `js/sky.js`, `js/gfx.js` | The land, water, sky and how everything is drawn |
 | `js/shapes.js`, `js/models-*.js` | The kit for making 3D models, and the models |
 | `js/farm.js`, `js/sheep.js`, `js/things.js` | The rules of the farm and the flock |
+| `js/pets.js` | The dog: following, flying, fetch, rounding up sheep. Built so more kinds of animals can be added |
 | `js/player.js`, `js/controls.js`, `js/interact.js` | Moving, leaping, touch controls and the green button |
 | `js/market.js`, `js/fishing.js`, `js/bits.js`, `js/ending.js` | Shops, orders, star runs, fishing, stardust, story moments |
 | `js/ui.js`, `js/panels.js`, `js/map.js`, `css/style.css` | Everything on screen that is not the world |
@@ -53,14 +58,14 @@ There is nothing to build or install. `index.html` loads the files below in orde
 | `js/save.js` | Saving, backups, and bringing over farms from version 1 |
 | `art/`, `fonts/`, `icons/`, `lib/` | Menu pictures, lettering, app icons, and the two libraries the game uses |
 
-When you change a file, change `?v=2.0.1` to a new number everywhere in `index.html`, so phones fetch the new copy.
+When you change a file, change `?v=2.1.0` to a new number everywhere in `index.html`, so phones fetch the new copy.
 
 Add `?dev=1` to the address for testing tools (skip days, add coins, jump to the ending). Add `?reset=1` to erase the farm on that phone.
 
 ## Notes for app review
 
 - No account, ads, tracking or purchases. Everything is saved on the device.
-- Play together is optional. One player opens a room and gets a six-letter code, the other types it in. PeerJS's public service introduces the two devices, which then talk to each other directly. There is no chat and no text from other players apart from the names they give their sheep.
+- Play together is optional. One player opens a room and gets a six-letter code, the other types it in. PeerJS's public service introduces the two devices, which then talk to each other directly. There is no chat and no text from other players apart from the names they give their sheep and dog.
 
 ## Credits
 

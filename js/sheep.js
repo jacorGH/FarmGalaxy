@@ -126,6 +126,32 @@
     } else e.penC = null;
     return e.penned && !was;
   };
+  // The nearest pen on this world: its middle, and how much room there is inside. Null if there is none.
+  F.findPen = function (w, dir) {
+    const all = w.ents.filter((e) => e.type === 'fence');
+    let best = null,
+      bd = 1e9;
+    if (all.length < PEN_N) return null;
+    for (const f of all) {
+      // settle on the middle of the fences around this one
+      const c = f.dir.clone();
+      let l = [];
+      for (let i = 0; i < 4; i++) {
+        l = fences(w, c);
+        const m = new V3();
+        l.forEach((x) => m.add(x.dir));
+        c.copy(m.normalize());
+      }
+      l = fences(w, c);
+      if (l.length < PEN_N || F.sides(w, c, l) < PEN_SIDES) continue;
+      const d = c.distanceTo(dir) * w.r;
+      if (d >= bd - 0.01) continue;
+      bd = d;
+      const mean = (l.reduce((a, x) => a + x.dir.distanceTo(c), 0) / l.length) * w.r;
+      best = { c, R: clamp(mean * 0.66 - 0.35, 0.5, 5) };
+    }
+    return best;
+  };
   F.checkAll = function () {
     let n = 0;
     GF.flock().forEach((e) => {
@@ -604,6 +630,48 @@
     trail.length = 0;
   };
 
+  // Runs where the dog sends it: the straightest way that stays out of the water, and over any fence.
+  const WAYS = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 1.8, -1.8, 2.3, -2.3];
+  function drive(e, dt, sp) {
+    const H = e.hd,
+      w = e.w,
+      d = e.dir.distanceTo(H.goal) * w.r;
+    H.t += dt;
+    if (d < H.R) H.inside = (H.inside || 0) + dt;
+    if (d < H.near || H.inside > 1.5 || H.t > 45) {
+      e.mode = 'idle';
+      e.until = rand(3, 7);
+      e.hd = null;
+      if (F.checkPen(e)) GF.track('penned');
+      return false;
+    }
+    _v.copy(H.goal).sub(e.dir);
+    GF.flatten(_v, e.dir);
+    if (_v.lengthSq() < 1e-9) _v.copy(e.f);
+    _v.normalize();
+    if (w.sea === null && !w.basinAt(e.dir, 0.1))
+      for (const a of WAYS) {
+        _u.copy(_v).applyAxisAngle(e.dir, a * H.side);
+        GF.walkDir(e.dir, _u, 1.6, w.r, _h);
+        if (w.basinAt(_h, 0.2)) continue;
+        if (a < 0) H.side = -H.side; // keep going round the same way
+        _v.copy(_u);
+        break;
+      }
+    e.f.lerp(_v, 1 - Math.exp(-dt * 7));
+    GF.flatten(e.f, e.dir).normalize();
+    GF.walkDir(e.dir, e.f, Math.min(sp * dt, d), w.r, e.dir);
+    if (!(e.over > 0))
+      for (const x of w.ents) {
+        if (x.type !== 'fence' || x.dir.distanceTo(e.dir) * w.r > 1.05) continue;
+        if (_u.copy(x.dir).sub(e.dir).dot(e.f) > 0) {
+          e.over = 0.46;
+          GF.sfx('boing', { far: 0.6, pitch: 1.3 });
+          break;
+        }
+      }
+    return true;
+  }
   function walk(e, dt, sp) {
     const w = e.w;
     GF.flatten(e.f, e.dir).normalize();
@@ -698,6 +766,9 @@
               moving = true;
             }
           }
+        } else if (e.mode === 'herd') {
+          sp = 5.6;
+          moving = drive(e, dt, sp);
         } else {
           e.until -= dt;
           if (e.until <= 0) {
@@ -738,7 +809,10 @@
         e.moving = damp(e.moving || 0, moving ? 1 : 0, 9, dt);
         e.hop += dt * (moving ? (b.floaty ? 6 : 8.6) + Math.min(6, sp * 0.45) : 0);
         const h = moving || e.moving > 0.2 ? Math.abs(Math.sin(e.hop)) : 0,
-          jump = e.joy > 0 ? Math.abs(Math.sin(e.joy * 7)) * 0.55 : 0;
+          jump =
+            (e.joy > 0 ? Math.abs(Math.sin(e.joy * 7)) * 0.55 : 0) +
+            (e.over > 0 ? Math.sin((1 - e.over / 0.46) * Math.PI) * 0.88 : 0);
+        if (e.over > 0) e.over -= dt;
         e.y = damp(e.y, h * (b.floaty ? 0.85 : 0.42) * e.moving + jump, 30, dt);
         e.graze = damp(e.graze, e.mode === 'graze' ? 1 : e.mode === 'sleep' ? 0.55 : 0, 5, dt);
         e.rest = damp(e.rest || 0, e.mode === 'sleep' ? 1 : 0, 4, dt);
@@ -785,13 +859,15 @@
       }
     }
   };
+  // ---------- in the air (pets fly the same way) ----------
+  const puff = (e) => (e.type === 'sheep' ? D.BREEDS[e.breed].coat : e.col);
   // beside you, all the way across
   function flyBeside(e, L, dt) {
     const P = GF.player,
       A = L.fly,
       t = U.uTime.value,
       c = G.camera.matrixWorld.elements,
-      [x, y, z] = BESIDE[L.i];
+      [x, y, z] = L.beside || BESIDE[L.i];
     L.with = smooth(0.01 + L.i * 0.025, 0.27 + L.i * 0.04, A.k);
     if (!A.at || L.with <= 0) {
       T.seat(e);
@@ -806,7 +882,8 @@
     }
     if (!L.said && L.with > 0.97) {
       L.said = true;
-      if (L.i < 2) F.baa(e);
+      if (e.type === 'pet') GF.pets.bark(e);
+      else if (L.i < 2) F.baa(e);
     }
     // when you steer they swing after you, those further back a little later
     L.sway.lerp(_u.copy(P.pos).sub(A.at), 1 - Math.exp(-dt * (6 - L.i * 0.4)));
@@ -834,7 +911,7 @@
         )
       );
     e.hop += dt * 10;
-    if (chance(dt * 22)) G.spark({ p: e.vis, life: 0.7, size: 0.32, col: D.BREEDS[e.breed].coat, kind: 'flake', a: 0.7 });
+    if (chance(dt * 22)) G.spark({ p: e.vis, life: 0.7, size: 0.32, col: puff(e), kind: 'flake', a: 0.7 });
   }
   // Leaves your side and comes down close to you, after you, where you can see it.
   function comeDown(e, L) {
@@ -843,7 +920,7 @@
       w = L.to,
       n = A ? A.n : P.w === w ? P.dir : e.vis.clone().sub(w.pos).normalize(),
       f = GF.flatten((A ? A.f : P.look).clone(), n),
-      [turn, far] = LAND[L.i];
+      [turn, far] = L.land || LAND[L.i];
     if (f.lengthSq() < 0.01) f.copy(GF.tangents(n)[0]);
     f.normalize();
     for (let i = 0; i < 12; i++) {
@@ -916,7 +993,7 @@
       e.vq.copy(_q).multiply(_lq.setFromEuler(_e.set(-Math.sin(k * Math.PI) * 0.4 + (k < 0.8 ? (k * TAU) / 0.8 : 0), 0, 0)));
     }
     e.hop += dt * 10;
-    if (chance(0.5)) G.spark({ p: e.vis, life: 0.6, size: 0.35, col: D.BREEDS[e.breed].coat, kind: 'flake', a: 0.7 });
+    if (chance(0.5)) G.spark({ p: e.vis, life: 0.6, size: 0.35, col: puff(e), kind: 'flake', a: 0.7 });
     if (k >= 1) {
       const w0 = e.w;
       const i = w0.ents.indexOf(e);
@@ -929,13 +1006,17 @@
       e.mode = L.stay ? 'idle' : 'follow';
       e.until = 1.5;
       e.lp = null;
-      if (D.BREEDS[e.breed].world !== L.to.id) GF.track('led');
-      GF.track('moved');
+      if (e.type === 'sheep') {
+        if (D.BREEDS[e.breed].world !== L.to.id) GF.track('led');
+        GF.track('moved');
+      }
       G.burst(e.pos, e.dir, 6, { col: 0xffffff, a: 0.7, size: 0.5, end: 0.9, out: 2.4, rise: 0.8, life: 0.5, drag: 3 });
       GF.sfx('thud', { far: 0.4 });
       GF.sync();
     }
   }
+
+  F.leapStep = leapStep;
 
   // ---------- drawing ----------
   const part = (x, y, z, rx, ry, rz, s) =>
