@@ -318,6 +318,7 @@
   M.stopRun = () => {
     M.run = null;
     document.getElementById('run').hidden = true;
+    document.body.classList.remove('running');
   };
   UI.do.stoprun = () => {
     M.stopRun();
@@ -350,6 +351,7 @@
           ? `${Math.ceil(-R.t)}<small>Aim at ${esc(nx.name)}</small>`
           : `${R.t.toFixed(1)}s<small>${R.i + 1} of ${R.r.path.length}: ${esc(nx.name)}</small><button data-do="stoprun">Stop</button>`;
     el.hidden = false;
+    document.body.classList.add('running');
     if (el.__v !== txt) {
       el.__v = txt;
       el.innerHTML = txt;

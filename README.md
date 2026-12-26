@@ -53,7 +53,7 @@ There is nothing to build or install. `index.html` loads the files below in orde
 | `js/save.js` | Saving, backups, and bringing over farms from version 1 |
 | `art/`, `fonts/`, `icons/`, `lib/` | Menu pictures, lettering, app icons, and the two libraries the game uses |
 
-When you change a file, change `?v=2.0.0` to a new number everywhere in `index.html`, so phones fetch the new copy.
+When you change a file, change `?v=2.0.1` to a new number everywhere in `index.html`, so phones fetch the new copy.
 
 Add `?dev=1` to the address for testing tools (skip days, add coins, jump to the ending). Add `?reset=1` to erase the farm on that phone.
 

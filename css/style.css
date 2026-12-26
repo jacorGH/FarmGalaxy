@@ -27,6 +27,8 @@
   --sb: env(safe-area-inset-bottom, 0px);
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
+  --mid: 61%; /* where the arch and the world's name sit, between the coins and the menu buttons */
+  --arch: 124px;
   --big: 'Lilita One', ui-rounded, 'Arial Rounded MT Bold', sans-serif;
 }
 * {
@@ -95,7 +97,7 @@ input {
   display: inline-block;
   width: 1.6em;
   height: 1.6em;
-  background: url('../art/icons.webp?v=2.0.0') no-repeat 0 0;
+  background: url('../art/icons.webp?v=2.0.1') no-repeat 0 0;
   vertical-align: middle;
   flex: none;
   font-style: normal;
@@ -225,36 +227,10 @@ input {
 }
 #h-day {
   height: 22px;
-  padding: 0 10px 0 5px;
+  padding: 0 11px;
   border-radius: 12px;
   background: rgba(26, 15, 48, 0.6);
   font-size: 13px;
-}
-#h-sun {
-  width: 34px;
-  height: 14px;
-  border-radius: 8px;
-  position: relative;
-  background: linear-gradient(90deg, #ff9a5c, #7fc8ff 25%, #7fc8ff 75%, #ff7f8f);
-  overflow: visible;
-}
-#h-sun::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  top: 0;
-  left: calc((100% - 14px) * var(--t, 0));
-  background: #ffe27a;
-  box-shadow: 0 0 6px #ffc23a;
-}
-#h-sun.night {
-  background: linear-gradient(90deg, #4a3a90, #1f1a52 50%, #5a4090);
-}
-#h-sun.night::after {
-  background: #e6ebff;
-  box-shadow: 0 0 6px #9fb0ff;
 }
 #quest {
   display: flex;
@@ -286,10 +262,86 @@ input {
     box-shadow: 0 0 18px var(--gold);
   }
 }
+/* The time of day. The sun crosses the arch by day, and the moon by night. */
+#arch {
+  position: absolute;
+  top: calc(var(--st) + 5px);
+  left: var(--mid);
+  width: var(--arch);
+  height: calc(var(--arch) * 0.403);
+  margin-left: calc(var(--arch) / -2);
+}
+#arch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#arch path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#arch .edge,
+#arch .way,
+#arch .gone {
+  fill: none;
+}
+#arch .edge {
+  stroke: rgba(18, 10, 34, 0.82);
+  stroke-width: 7.5;
+}
+#arch .way {
+  stroke-width: 3;
+  opacity: 0.46;
+}
+#arch .gone {
+  stroke-width: 3.4;
+}
+#arch .dots circle {
+  fill: var(--cream);
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+#arch .stars {
+  fill: #dfe6ff;
+  opacity: 0;
+  transition: opacity 1.5s;
+}
+#arch.night .stars {
+  opacity: 0.85;
+}
+#arch .sun .rays {
+  fill: #ffa62e;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+#arch .sun .disc {
+  fill: #ffe27a;
+}
+#arch .sun .shine {
+  fill: none;
+  stroke: #fffbe6;
+  stroke-width: 1.8;
+}
+#arch .moon .disc {
+  fill: #eef1ff;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+#arch .moon .crater {
+  fill: #c3cbf2;
+}
+#arch .moon,
+#arch.night .sun {
+  display: none;
+}
+#arch.night .moon {
+  display: inline;
+}
 #place {
   position: absolute;
-  top: calc(var(--st) + 45px);
-  left: 59%;
+  top: calc(var(--st) + 56px);
+  left: var(--mid);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -685,10 +737,15 @@ input {
   left: calc(var(--sl) + 14px);
   bottom: calc(var(--sb) + 204px);
 }
+/* A star run: the clock takes the place of the world's name and the goal. */
+body.running #place,
+body.running #quest {
+  display: none;
+}
 #run {
   position: absolute;
   top: calc(var(--st) + 60px);
-  left: 50%;
+  left: var(--mid);
   transform: translateX(-50%);
   background: rgba(26, 15, 48, 0.85);
   border: 3px solid var(--gold);
@@ -1667,6 +1724,9 @@ h4:first-child {
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --mid: 50%;
+  }
   #card {
     max-width: 40vw;
   }
@@ -1709,7 +1769,7 @@ h4:first-child {
   }
   .news,
   .arrive {
-    top: 14%;
+    top: calc(var(--st) + 94px);
   }
   .fish-game {
     height: 190px;
@@ -1730,7 +1790,27 @@ h4:first-child {
     width: 520px;
   }
 }
+@media (max-width: 385px) {
+  :root {
+    --mid: 65.5%;
+    --arch: 104px;
+  }
+  #place {
+    top: calc(var(--st) + 50px);
+  }
+  #p-name {
+    font-size: 14px;
+  }
+}
 @media (max-width: 350px) {
+  :root {
+    --mid: 60%;
+  }
+  #purse {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
   .bar {
     width: 78px;
   }

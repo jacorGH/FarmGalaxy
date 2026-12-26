@@ -1,7 +1,7 @@
 /* Galaxy Farm: the screen around the game: counters, messages, the tool ring, trays and pop-up panels. */
 (function (GF) {
   'use strict';
-  const { V3, clamp, esc, fmt } = GF,
+  const { V3, TAU, clamp, smooth, esc, fmt } = GF,
     D = GF.data,
     S = GF.S,
     W = GF.worlds,
@@ -198,6 +198,81 @@
   // ---------- counters ----------
   let tick = 0,
     lastMoney = null;
+  // Big totals are shortened up here (123k, 1.23M) to leave room for the arch. Shops always show every digit.
+  const short = (n, from) => {
+    if (n < from) return fmt(n);
+    const m = n >= 1e6,
+      v = n / (m ? 1e6 : 1e3),
+      places = v < 10 ? 100 : v < 100 ? 10 : 1;
+    return Math.floor(v * places) / places + (m ? 'M' : 'k');
+  };
+  // ---------- the time of day: sun and moon crossing the arch ----------
+  // The arch in index.html is half an oval: 100 wide, 28 high, middle at 62, 40. This finds a spot any part of the way along it.
+  const curve = (() => {
+    const pts = [{ x: 12, y: 40, d: 0 }];
+    for (let i = 1; i <= 64; i++) {
+      const a = (i / 64) * Math.PI,
+        x = 62 - Math.cos(a) * 50,
+        y = 40 - Math.sin(a) * 28,
+        q = pts[i - 1];
+      pts.push({ x, y, d: q.d + Math.hypot(x - q.x, y - q.y) });
+    }
+    const len = pts[64].d;
+    return {
+      len,
+      at(t) {
+        let i = 1;
+        while (i < 64 && pts[i].d < t * len) i++;
+        const p = pts[i - 1],
+          q = pts[i],
+          k = (t * len - p.d) / (q.d - p.d);
+        return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k };
+      }
+    };
+  })();
+  let track = null;
+  function arch() {
+    const box = $('arch');
+    if (!track) {
+      track = {
+        gone: box.querySelector('.gone'),
+        orb: box.querySelector('.orb'),
+        rays: box.querySelector('.rays')
+      };
+      // sunrise, noon and sunset, with a small dot halfway between
+      box.querySelector('.dots').innerHTML = [2.8, 2, 3.4, 2, 2.8]
+        .map((r, i) => {
+          const p = curve.at(i / 4);
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}"/>`;
+        })
+        .join('');
+      let d = '';
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * TAU,
+          r = i % 2 ? 8.4 : 12;
+        d += `${i ? 'L' : 'M'}${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
+      }
+      track.rays.setAttribute('d', d + 'z');
+    }
+    const night = GF.isNight(),
+      t = (S.time % Math.PI) / Math.PI,
+      p = curve.at(t),
+      // small as it rises and sets
+      size = 0.62 + 0.38 * smooth(0, 0.09, Math.min(t, 1 - t));
+    if (track.night !== night) {
+      track.night = night;
+      cls(box, 'night', night);
+      box.querySelectorAll('.way, .gone').forEach((e) => e.setAttribute('stroke', night ? 'url(#a-night)' : 'url(#a-day)'));
+    }
+    track.gone.style.strokeDasharray = `${(t * curve.len).toFixed(1)} 200`;
+    track.orb.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) scale(${size.toFixed(3)})`);
+    track.rays.setAttribute('transform', `rotate(${(t * 180).toFixed(1)})`);
+    const part = night
+      ? ['Evening', 'Night', 'After midnight', 'Almost sunrise']
+      : ['Early morning', 'Morning', 'Afternoon', 'Early evening'];
+    const say = part[Math.min(3, Math.floor(t * 4))];
+    if (box.dataset.say !== say) box.setAttribute('aria-label', (box.dataset.say = say));
+  }
   UI.refresh = () => {
     tick = 9;
   };
@@ -215,16 +290,13 @@
       c.classList.add('pop');
     }
     lastMoney = S.money;
-    set($('h-money'), ic('coin') + fmt(S.money));
-    set($('h-dust'), ic('dust') + fmt(S.dust));
+    set($('h-money'), ic('coin') + short(S.money, 1e5));
+    set($('h-dust'), ic('dust') + short(S.dust, 1e4));
     const m = GF.maxStam(),
       k = clamp(S.stam / m, 0, 1);
     $('h-energy').style.width = (k * 100).toFixed(1) + '%';
     cls($('h-energy').parentNode, 'low', k < 0.22);
-    const night = GF.isNight(),
-      sun = $('h-sun');
-    cls(sun, 'night', night);
-    sun.style.setProperty('--t', ((S.time % Math.PI) / Math.PI).toFixed(3));
+    arch();
     set($('h-date'), `${GF.season().name} ${GF.dayOfSeason()}<span style="opacity:.65"> · Year ${GF.year()}</span>`);
     const w = P.w;
     if (w) {
@@ -367,7 +439,7 @@
       // off screen: point to it from the edge
       _v.copy(h.ent ? h.ent.pos : h.w.pos).applyMatrix4(GF.gfx.camera.matrixWorldInverse);
       const right = _v.x > 0;
-      s = { x: right ? w - 74 : 60, y: H * 0.46 };
+      s = { x: right ? w - 74 : 60, y: H * (H < 520 ? 0.53 : 0.46) };
       label = right ? label + ' ›' : '‹ ' + label;
     }
     el.hidden = false;

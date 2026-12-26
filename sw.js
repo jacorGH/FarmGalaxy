@@ -1,6 +1,6 @@
 /* Galaxy Farm: lets the game open without internet once it has been played online.
    It always asks the internet first, so a new version shows up straight away. The saved copy is only used when there is no signal. */
-const CACHE = 'galaxy-farm-2.0.0';
+const CACHE = 'galaxy-farm-2.0.1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'art/icons.webp', 'fonts/lilita-one.woff2', 'fonts/fredoka.woff2', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'lib/three.min.js', 'lib/peerjs.min.js',
   ...['boot', 'core', 'data', 'icons', 'gfx', 'shapes', 'models-nature', 'models-farm', 'models-life', 'sky', 'worlds', 'state', 'things', 'actions', 'actors', 'sheep', 'farm', 'player', 'bits', 'interact', 'audio', 'ui', 'controls', 'fishing', 'quests', 'market', 'panels', 'map', 'ending', 'net', 'save', 'main'].map((n) => `js/${n}.js`)];
 

@@ -683,7 +683,11 @@
           'Clear it, then use the star beacon. Each step brings the world back to life, opens more plots and raises your farm level.'
         ],
         ['dust', 'Stardust', 'Fresh stardust falls on every world each day. Astra at Star Market trades it for star powers.'],
-        ['sleep', 'Days', 'Sleep in your cottage to end the day. Stay up past sunrise and you will nod off where you stand.']
+        [
+          'sleep',
+          'Days',
+          'The arch at the top shows the time: the sun by day, the moon by night. Sleep in your cottage before the moon passes the top to wake up fully rested.'
+        ]
       ]
         .map(([i, t, s]) => row(i, t, s))
         .join('')
