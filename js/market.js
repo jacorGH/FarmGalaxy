@@ -256,6 +256,9 @@
         if ((!f.at || W.by[f.at].wet) && f.weight > 6)
           pool.push({ item: f.id, n: 1 + Math.floor(r() * 3), v: f.sell, who: r() < 0.5 ? 'skip' : 'astra' });
       });
+    Object.keys(S.coop.seen).forEach((k) =>
+      pool.push({ item: 'egg_' + k, n: 2 + Math.floor(r() * 3), v: D.BIRDS[k].sell, who: r() < 0.5 ? 'pip' : 'purl' })
+    );
     if (GF.stat('b_hive')) pool.push({ item: 'honey', n: 1 + Math.floor(r() * 3), v: 160, who: 'pip' });
     const used = S.orders.filter((o) => !o.done).map((o) => o.item),
       ok = pool.filter((p) => !used.includes(p.item)),

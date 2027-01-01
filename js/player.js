@@ -225,7 +225,7 @@
   const _ndc = new V3();
   // Picks the world nearest a spot a little above the middle of the screen, the way you would point at it.
   P.findTarget = function (dt) {
-    if (P.leap || cam.title || GF.fishing.on || GF.fishing.show) {
+    if (P.leap || cam.title || GF.fishing.on || GF.fishing.show || P.w.kind === 'inside') {
       P.target = null;
       return;
     }
@@ -283,6 +283,10 @@
   };
   P.leapTo = function (w, how) {
     if (P.leap || !w || w === P.w || P.busy) return false;
+    if (P.w.kind === 'inside') {
+      GF.toast('Step outside first.', 'b_coop');
+      return false;
+    }
     if (!how && P.pos.distanceTo(w.pos) > P.range()) {
       GF.toast(
         S.powers.longleap
@@ -713,7 +717,8 @@
       c.updateMatrixWorld();
       return;
     }
-    const zoom = P.zoom * (c.aspect > 1 ? 0.92 : 1) * clamp(0.6 + P.w.r / 25, 0.7, 1),
+    const zoom =
+        (P.w.kind === 'inside' ? Math.min(P.zoom, 13) : P.zoom) * (c.aspect > 1 ? 0.92 : 1) * clamp(0.6 + P.w.r / 25, 0.7, 1),
       hi = 5.4 + P.pitch * 9;
     if (L) {
       // from the view you had on the ground, to one along the flight, to the one you will have when you land
@@ -767,6 +772,8 @@
       _r.copy(cam.pos).sub(w.pos);
       const min = w.r + 1.4 + w.amp;
       if (_r.length() < min) cam.pos.copy(w.pos).addScaledVector(_r.normalize(), min);
+      else if (w.kind === 'inside' && _r.length() > GF.DOME.r - 2)
+        cam.pos.copy(w.pos).addScaledVector(_r.normalize(), GF.DOME.r - 2); // stay in the room
     }
     cam.shake = damp(cam.shake, 0, 6, dt);
     c.position.copy(cam.pos);

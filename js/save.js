@@ -187,8 +187,8 @@
       .filter(Boolean)
   });
   const spot = () => {
-    const a = P.cam.title && GF.spot ? GF.spot : { w: P.w, d: P.dir, l: P.look };
-    return { w: a.w && a.w.found && a.w.kind !== 'comet' ? a.w.id : 'home', d: vd(a.d), l: vd(a.l) };
+    const a = P.cam.title && GF.spot ? GF.spot : (GF.coop.inside() && GF.coop.outside()) || { w: P.w, d: P.dir, l: P.look };
+    return { w: a.w && a.w.found && a.w.kind !== 'comet' && a.w.kind !== 'inside' ? a.w.id : 'home', d: vd(a.d), l: vd(a.l) };
   };
   GF.collect = () => ({
     v: 13,
@@ -210,6 +210,7 @@
     GF.sheep.followers = [];
     GF.sheep.carried = null;
     GF.pets.dirty = true;
+    GF.coop.dirty = true;
     W.list.forEach((w) => {
       w.ponds.forEach((p) => {
         if (p.mesh) {

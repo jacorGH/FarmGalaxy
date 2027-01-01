@@ -13,10 +13,12 @@ Somewhere past the edge of the map, somebody very large is fast asleep. It might
 - Raise 18 breeds of sheep, with names, hearts, lambs and six secret cross-breeds
 - Whistle, and your flock flies beside you to other planets, catching stardust on the way
 - Give a home to the pup that turns up at your door. Choose its coat and name, play fetch, and send it out to round up your sheep
+- Build a chicken coop and step inside, where the day goes by 12 times slower. Hatch eggs, raise the chicks and collect eggs every morning
+- Find a nest on every world and see who hatches: a duck, a penguin, a star owl and more, 12 kinds in all
 - Restore 11 sleeping worlds step by step, from bare rock to full bloom
 - Learn 10 star powers, from double jumps to a woolly glider
 - Fish right in the water: spot a shadow, cast near it, and pull when the bobber goes under. There are 16 kinds
-- Win star runs, fill orders, earn 28 badges and try on hats
+- Win star runs, fill orders, earn 32 badges and try on hats
 - Build sprinklers, beehives, windmills, Star Pads and more
 - Farm together with a friend over the internet
 - Play fast, or turn off Fast pace in Settings for slower running, slower leaps and longer days
@@ -50,6 +52,7 @@ There is nothing to build or install. `index.html` loads the files below in orde
 | `js/shapes.js`, `js/models-*.js` | The kit for making 3D models, and the models |
 | `js/farm.js`, `js/sheep.js`, `js/things.js` | The rules of the farm and the flock |
 | `js/pets.js` | The dog: following, flying, fetch, rounding up sheep. Built so more kinds of animals can be added |
+| `js/coop.js`, `js/models-coop.js` | The coop: the room inside, slow time, the animals, eggs, hatching, and nests on other worlds |
 | `js/player.js`, `js/controls.js`, `js/interact.js` | Moving, leaping, touch controls and the green button |
 | `js/market.js`, `js/fishing.js`, `js/bits.js`, `js/ending.js` | Shops, orders, star runs, fishing, stardust, story moments |
 | `js/ui.js`, `js/panels.js`, `js/map.js`, `css/style.css` | Everything on screen that is not the world |
@@ -58,7 +61,7 @@ There is nothing to build or install. `index.html` loads the files below in orde
 | `js/save.js` | Saving, backups, and bringing over farms from version 1 |
 | `art/`, `fonts/`, `icons/`, `lib/` | Menu pictures, lettering, app icons, and the two libraries the game uses |
 
-When you change a file, change `?v=2.1.1` to a new number everywhere in `index.html`, so phones fetch the new copy.
+When you change a file, change `?v=2.2.0` to a new number everywhere in `index.html`, so phones fetch the new copy.
 
 Add `?dev=1` to the address for testing tools (skip days, add coins, jump to the ending). Add `?reset=1` to erase the farm on that phone.
 

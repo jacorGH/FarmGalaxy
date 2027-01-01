@@ -14,7 +14,7 @@
   const N = (GF.net = { guest: false, watching: false, actor: null, code: '', status: '', moved: false, others: new Map() });
   const PRE = 'galaxyfarm2-',
     ROOM = 'galaxyFarm.room',
-    PROTO = 1,
+    PROTO = 2,
     OPTS = { pingInterval: 3000 };
   // These belong to the person holding the phone, not to the farm.
   const MINE = ['stam', 'can', 'tool', 'seed', 'build', 'hat', 'suit', 'spin', 'sky', 'intro'];
@@ -375,7 +375,7 @@
       case 'f':
         if (!N.guest) return;
         S.time = Math.abs(S.time - m.tm) > 0.03 ? m.tm : S.time;
-        N.slow = !!m.c;
+        N.rate = m.c || 1;
         m.l.forEach(([id, wi, x, y, z]) => {
           const e = T.byId.get(id),
             w = W.list[wi];
@@ -437,6 +437,11 @@
     ship: 'thud',
     putDown: 'thud',
     takeHoney: 'harvest',
+    takeEggs: 'harvest',
+    takeNest: 'good',
+    petBird: 'cluck',
+    fillFeeder: 'munch',
+    hatch: 'hatch',
     sellBag: 'coin',
     sellMat: 'coin',
     buyMat: 'buy',
@@ -577,7 +582,7 @@
               ]);
           });
       });
-      all({ t: 'f', tm: S.time, c: GF.calm() ? 1 : 0, l });
+      all({ t: 'f', tm: S.time, c: GF.clockRate(), l });
     }
   };
   N.draw = function () {

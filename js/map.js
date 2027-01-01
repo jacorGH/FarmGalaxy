@@ -14,7 +14,8 @@
     _u = new V3(),
     Y = new V3(0, 1, 0),
     q = new THREE.Quaternion();
-  const shown = () => W.list.filter((w) => w.found && (w.id !== 'ewe' || S.powers.longleap || S.visited.ewe));
+  const shown = () =>
+    W.list.filter((w) => w.found && w.kind !== 'inside' && (w.id !== 'ewe' || S.powers.longleap || S.visited.ewe));
   const big = (w) => (w.kind === 'world' ? (w.id === 'ewe' ? 2 : 2.1 + 6 / w.r) : 3);
 
   GF.panelMap = function () {

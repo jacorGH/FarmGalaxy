@@ -535,6 +535,7 @@
     if (w.kind !== 'world') return 'There is no room on a moon this small.';
     if (w.special) return 'Her wool is too soft to build on.';
     if (b.one && w.ents.some((e) => e.kind === k)) return `${w.name} already has a ${b.name}.`;
+    if (b.only && W.list.some((o) => o.ents.some((e) => e.kind === k))) return `You already have a ${b.name}.`;
     if (b.max && w.ponds.filter((p) => p.dug).length >= b.max) return `${w.name} has enough ponds.`;
     if (k === 'pond' && w.stage < 3) return `Bring water to ${w.name} first.`;
     if (k === 'pond' && w.sea !== null) return 'There is plenty of water here already.';
@@ -590,6 +591,7 @@
       honey: 0,
       made: S.day
     });
+    if (k === 'coop') GF.coop.opened();
     G.burst(above(e, 0.3), e.dir, 14, {
       col: [0xffe68a, 0xffffff],
       kind: 'star',
@@ -608,14 +610,19 @@
   act.demolish = function ({ id }) {
     const e = get(id);
     if (!e || e.type !== 'build') return;
-    const c = D.BUILDS[e.kind].cost;
+    const c = D.BUILDS[e.kind].cost,
+      all = e.kind === 'coop'; // so you can move it
     ['wood', 'stone', 'crystal'].forEach((k) => {
-      if (c[k]) S.inv[k] += Math.floor(c[k] / 2);
+      if (c[k]) S.inv[k] += Math.floor(c[k] / (all ? 1 : 2));
     });
+    if (all) S.money += c.money;
     if (e.hay) GF.add('fodder', e.hay);
     T.remove(e);
     GF.sfx('break');
-    GF.toast('Taken down. Half the materials came back.', 'build');
+    GF.toast(
+      all ? 'Everything came back. Build it again wherever you like.' : 'Taken down. Half the materials came back.',
+      'build'
+    );
     W.trimCover();
     GF.sync();
   };
@@ -822,6 +829,7 @@
     });
     GF.sheep.newDay(wish === 'lamb').forEach((x) => news.push(x));
     GF.pets.newDay(news);
+    GF.coop.newDay(news);
     T.regrow();
     if (GF.season().key !== before) {
       const s = GF.season();

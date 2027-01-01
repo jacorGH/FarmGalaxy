@@ -746,7 +746,7 @@
           }
         } else if (e.mode === 'follow') {
           if (e.w !== P.w || P.leap) {
-            if (e.w !== P.w && !P.leap) {
+            if (e.w !== P.w && !P.leap && P.w.kind !== 'inside') {
               e.mode = 'leap';
               e.lp = { from: e.w, to: P.w, k: -0.3 * e.slot, p0: e.pos.clone(), u0: e.dir.clone() };
               continue;

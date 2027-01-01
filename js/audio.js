@@ -281,6 +281,44 @@
       tone({ f: 1450, to: 2100, d: 0.15, hold: 0.02, v: 0.13 * k, wet: 0.4, vib: 22, vibBy: 30 });
       tone({ f: 2150, to: 1650, d: 0.24, v: 0.13 * k, at: 0.21, wet: 0.4, vib: 22, vibBy: 35 });
     },
+    cluck: (p, s, k) =>
+      [0, 0.13].forEach((at, i) =>
+        tone({
+          f: (i ? 620 : 470) * p,
+          to: (i ? 400 : 380) * p,
+          d: i ? 0.13 : 0.07,
+          type: 'triangle',
+          v: 0.16 * k,
+          at,
+          lp: 2400
+        })
+      ),
+    peep: (p, s, k) => [0, 0.11].forEach((at) => tone({ f: 1900 * p, to: 2700 * p, d: 0.07, v: 0.07 * k, at })),
+    quack: (p, s, k) =>
+      [0, 0.16].forEach((at) => tone({ f: 330 * p, to: 230 * p, d: 0.12, type: 'sawtooth', v: 0.1 * k, at, lp: 1300 })),
+    hoot: (p, s, k) =>
+      [0, 0.26].forEach((at, i) => tone({ f: 430 * p, to: 370 * p, d: i ? 0.34 : 0.14, v: 0.15 * k, at, wet: 0.4 })),
+    sniff: (p, s, k) => [0, 0.1, 0.2].forEach((at) => hiss({ f: 2600 * p, d: 0.045, q: 2, v: 0.12 * k, at })),
+    hatch: (p, s, k) => {
+      [0, 0.07, 0.18].forEach((at) => hiss({ f: 3200, d: 0.04, v: 0.3 * k, at }));
+      run([12, 16, 19, 24], 0.07, 0.1 * k, 0.6);
+    },
+    door: (p, s, k) => {
+      tone({ f: 210, to: 330, d: 0.16, type: 'triangle', v: 0.16 * k });
+      hiss({ f: 500, d: 0.12, type: 'lowpass', v: 0.14 * k, at: 0.12 });
+    },
+    // everything winding down as you step inside
+    slow: (p, s, k) =>
+      [24, 19, 16, 12, 7].forEach((n, i) =>
+        tone({
+          f: 262 * Math.pow(2, n / 12),
+          to: 250 * Math.pow(2, n / 12),
+          d: 0.35 + i * 0.16,
+          v: 0.07 * k,
+          at: i * (0.07 + i * 0.045),
+          wet: 0.8
+        })
+      ),
     boing: (p, s, k) => tone({ f: 170, to: 560, d: 0.3, type: 'triangle', v: 0.24 * k, vib: 19, vibBy: 32 }),
     baa: (p, s, k) => {
       const c = A.ctx,
@@ -482,6 +520,7 @@
     honey: { key: 5, bpm: 92, sc: MAJ, lead: 'pluck', ch: [0, 3, 1, 4, 5, 3, 4, 0] },
     sugar: { key: 8, bpm: 112, sc: MAJ, lead: 'bell', ch: [0, 5, 1, 4, 0, 5, 3, 4], beat: true },
     night: { key: 1, bpm: 72, sc: DOR, lead: 'bell', ch: [0, 5, 3, 6, 0, 5, 1, 4] },
+    coop: { key: 5, bpm: 52, sc: MAJ, lead: 'glass', ch: [0, 3, 0, 4, 5, 3, 1, 4] },
     ewe: { key: 0, bpm: 60, sc: LYD, lead: 'glass', ch: [0, 1, 5, 3, 0, 1, 3, 0] },
     finale: { key: 0, bpm: 84, sc: MAJ, lead: 'flute', ch: [0, 4, 5, 3, 0, 4, 3, 4], beat: true }
   };

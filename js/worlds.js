@@ -65,7 +65,7 @@
       this.makeMeshes();
     }
     get lush() {
-      return this.kind === 'world' ? (this.farmable ? D.STAGES[this.stage].lush : 1.15) : 0.5;
+      return this.kind === 'inside' ? 1.15 : this.kind === 'world' ? (this.farmable ? D.STAGES[this.stage].lush : 1.15) : 0.5;
     }
     get wet() {
       return this.stage >= 3;
@@ -241,7 +241,7 @@
     // ---------- drawing ----------
     makeMeshes() {
       const c = this.def.col,
-        w = this.kind === 'world';
+        w = this.kind === 'world' || this.kind === 'inside';
       const cols = w
         ? c
         : { dirt: c, grass: [c[0], c[1], GF.shapes.mix(c[0], 0xffffff, 0.35).getHex()], sand: c[1], water: c, air: c[0] };
@@ -825,6 +825,7 @@
       ['daisy', 130, 0.9],
       ['pebble', 50, 0]
     ],
+    coop: [['tuft', 560, 1]],
     market: [
       ['tuft', 2600, 1],
       ['flower', 200, 0.9],
@@ -972,7 +973,15 @@
   W.trimCover = function () {
     if (!coverWorld) return;
     const block = coverWorld.ents
-      .filter((e) => e.type !== 'sheep' && e.type !== 'pet' && e.type !== 'bit' && e.type !== 'berry' && e.type !== 'wildgrass')
+      .filter(
+        (e) =>
+          e.type !== 'sheep' &&
+          e.type !== 'pet' &&
+          e.type !== 'bird' &&
+          e.type !== 'bit' &&
+          e.type !== 'berry' &&
+          e.type !== 'wildgrass'
+      )
       .map((e) => [e.pos, Math.pow(e.type === 'plot' ? 0.98 : (e.solid || e.size || 0.5) + 0.25, 2)]);
     cover.forEach((c) => {
       let ch = false;
@@ -1044,7 +1053,7 @@
         p.u.uDrop.value = p.sea ? (1 - p.fill) * 1.6 : p.u.uLava.value ? 0.25 : (1 - p.fill) * (p.depth + 0.12);
         p.mesh.visible = dist < 170 && (!dry || p.u.uLava.value === 1);
         p.u.uRain.value = w.raining && w === here ? 1 : 0;
-        if (w === here) GF.fishing.shadows(w, p);
+        if (w === here && w.kind !== 'inside') GF.fishing.shadows(w, p);
         else p.u.uFn.value = 0;
       });
     });

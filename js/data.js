@@ -127,12 +127,46 @@
   };
   D.PET_LOVE = { pet: 4, treat: 8, fetch: 1, fetchMax: 5, herd: 2, dig: 2 }; // out of 100, so best friends in about a week
 
+  // ---------- the coop: birds, and one rabbit ----------
+  // One kind for every world. Hens come from Pip's eggs; the others from a nest on their own world once it has water.
+  // sell: what one egg is worth · every: days between eggs · looks: [main, top, belly, wing] colours, one picked when it hatches
+  // neck, leg, size, tail, top (what is on its head), bill and extra give each kind its shape.
+  D.BIRDS = {
+    hen: { name: 'Chicken', world: 'home', egg: 'Egg', sell: 35, every: 1, say: 'Cluck!', pitch: 1, leg: 0.2, neck: 0.13, tail: 'fan', crest: 'comb', bill: 'beak', legCol: 0xf0a030, shell: 0xf3cfa4, dots: 0xd9a46e,
+      looks: [[0xfff6e6, 0xffffff, 0xfffdf6, 0xf1e0c8], [0xc8632f, 0xe88a45, 0xf0b070, 0x8a3c22], [0x6d6a80, 0xd9d6e6, 0xf3f1fa, 0x4b485e], [0x2e2940, 0x54507a, 0x3a3552, 0x1f1b30]], lookNames: ['White', 'Red', 'Speckled', 'Midnight'], spotty: [0, 0, 1, 0], blurb: 'Busy, round and very sure of itself.' },
+    phoenix: { name: 'Little Phoenix', world: 'ember', egg: 'Ember Egg', sell: 75, every: 1, say: 'Fwip!', pitch: 1.25, leg: 0.19, neck: 0.14, tail: 'flame', crest: 'flame', bill: 'hook', legCol: 0x6b2c22, shell: 0xff8a3c, dots: 0xffe08a, looks: [[0xe8452a, 0xff8f3a, 0xffcf5c, 0xb5261f]], glow: true, blurb: 'Warm to hold. It sneezes sparks.' },
+    runner: { name: 'Roadrunner', world: 'red', egg: 'Sandy Egg', sell: 85, every: 1, say: 'Meep!', pitch: 1.5, leg: 0.34, neck: 0.2, tail: 'long', crest: 'tuft', bill: 'long', legCol: 0x8a6a5a, shell: 0xf0d6a8, dots: 0xa8744a, looks: [[0xc08a58, 0xe2b57c, 0xfbeccb, 0x7d5236]], fast: 2, spotty: [1], blurb: 'Late for something. It will not say what.' },
+    peafowl: { name: 'Crystal Peacock', world: 'blue', egg: 'Crystal Egg', sell: 130, every: 1, say: 'Piiih!', pitch: 0.95, leg: 0.24, neck: 0.25, tail: 'peacock', crest: 'crown', bill: 'beak', legCol: 0x6f72b0, shell: 0x9fb4ff, dots: 0xe8f0ff, looks: [[0x3b57d6, 0x6f93ff, 0x5fd6d0, 0x2c3a9a]], blurb: 'Fans its tail whenever you look away.' },
+    duck: { name: 'Duck', world: 'aqua', egg: 'Duck Egg', sell: 120, every: 1, say: 'Quack!', pitch: 0.8, leg: 0.12, neck: 0.16, tail: 'short', crest: '', bill: 'duck', legCol: 0xff9a2e, shell: 0xbfe9e2, dots: 0x8fcfc6, looks: [[0xcbb39a, 0xe6d6c2, 0xf6ecdf, 0x8c7460]], head: 0x1f8a5f, swims: true, blurb: 'Would like a bigger pond, please.' },
+    silkie: { name: 'Moon Silkie', world: 'moon', egg: 'Moon Egg', sell: 135, every: 1, say: 'Coo…', pitch: 1.3, leg: 0.12, neck: 0.08, tail: 'puff', crest: 'pom', bill: 'beak', legCol: 0x8f98c8, shell: 0xe6ebff, dots: 0xb4bde6, looks: [[0xeef1ff, 0xffffff, 0xf8faff, 0xd3daf4]], fluffy: true, floaty: true, blurb: 'Mostly fluff. There is a hen in there somewhere.' },
+    bunny: { name: 'Meadow Bunny', world: 'verdant', egg: 'Bunny Egg', sell: 150, every: 1, say: 'Sniff!', pitch: 1.6, leg: 0.1, neck: 0.1, tail: 'puff', crest: 'ears', bill: 'bunny', legCol: 0xc99a72, shell: 0xbfe89a, dots: 0xff9ac4, looks: [[0xc99a72, 0xe6bf98, 0xfff3e2, 0xc99a72]], hops: true, blurb: 'Nobody knows why it came out of an egg.' },
+    penguin: { name: 'Penguin', world: 'frost', egg: 'Frosty Egg', sell: 165, every: 1, say: 'Honk!', pitch: 0.7, leg: 0.08, neck: 0.05, tail: 'short', crest: '', bill: 'beak', legCol: 0xff9f3a, shell: 0xd8f1ff, dots: 0x9fd0f0, looks: [[0x2c3350, 0x4a557e, 0xffffff, 0x2c3350]], tall: true, swims: true, blurb: 'Dressed for dinner at all hours.' },
+    kiwi: { name: 'Glow Kiwi', world: 'mire', egg: 'Glowing Egg', sell: 180, every: 1, say: 'Peep?', pitch: 1.1, leg: 0.22, neck: 0.1, tail: '', crest: 'shrooms', bill: 'probe', legCol: 0xb48ad8, shell: 0x9a7ad0, dots: 0x8dffc0, looks: [[0x6a4c94, 0x8f6fc0, 0xb79be0, 0x5a3f82]], fluffy: true, blurb: 'Brings its own night light.' },
+    bumble: { name: 'Bumble Chick', world: 'honey', egg: 'Honey Egg', sell: 200, every: 1, say: 'Bzzeep!', pitch: 1.7, leg: 0.12, neck: 0.06, tail: 'sting', crest: 'feelers', bill: 'beak', legCol: 0x4a2f14, shell: 0xffd34d, dots: 0x5a3a18, looks: [[0xffd034, 0xffe684, 0xfff2c0, 0xeaf6ff]], stripes: 0x4a2f14, blurb: 'Half bird, half bee, all nonsense.' },
+    flamingo: { name: 'Candy Flamingo', world: 'sugar', egg: 'Sugar Egg', sell: 220, every: 1, say: 'Honnk!', pitch: 0.9, leg: 0.52, neck: 0.42, tail: 'short', crest: '', bill: 'hookbig', legCol: 0xff7fb0, shell: 0xffc2de, dots: 0xffffff, looks: [[0xff9cc8, 0xffc4e0, 0xffe2f0, 0xff6fae]], blurb: 'Stands on one leg to save the other for later.' },
+    owl: { name: 'Star Owl', world: 'night', egg: 'Star Egg', sell: 300, every: 1, say: 'Hoo!', pitch: 0.6, leg: 0.1, neck: 0.05, tail: 'short', crest: 'tufts', bill: 'owl', legCol: 0xd9a03a, shell: 0x3a3f94, dots: 0xfff0a8, looks: [[0x3b3f90, 0x6268c8, 0xb9b4f0, 0x2b2e70]], owl: true, stars: true, blurb: 'Knows the name of every star. Will tell you.' }
+  };
+  D.BIRD_NAMES = ('Pecky Nugget Henrietta Omelet Peep Butterbean Marigold Dumpling Pickles Beaky Sunny Poppet Goldie Cocoa Pepper Flapjack ' +
+    'Turnip Midge Popcorn Toast Feather Button Tango Puddles Waddles Skippy Custard Crouton Pretzel Nimbus Twinkle Biscotti').split(' ');
+  D.COOP = {
+    slow: 12,                        // how many times slower the day goes by while someone is inside
+    room: [8, 14, 20],               // how many animals fit, and what it costs to make more room
+    grow: [null, { wood: 60, stone: 40, money: 1500 }, { wood: 120, stone: 90, crystal: 15, money: 5000 }],
+    warm: 3, hatch: 2, young: 3,     // eggs you can keep warm at once, days until they hatch, days until they are grown
+    holds: 40,                       // fodder in the feeder; everyone eats one a day
+    nest: 4,                         // days until a nest on another world has a new egg
+    price: 120,                      // Pip's price for an egg to hatch
+    out: 6.5                         // how far they stroll from the coop
+  };
+  D.BIRD_LOVE = { pet: 7, fed: 4, out: 1 };
+
   // ---------- things you can carry and sell ----------
   D.GOODS = {
     fodder: { name: 'Fodder', icon: '🌾', sell: 5 },
     honey: { name: 'Honey', icon: '🍯', sell: 160, eat: 20 }
   };
   D.FISH.forEach((f) => { D.GOODS[f.id] = { name: f.name, icon: f.icon, sell: f.sell, fish: true }; });
+  Object.keys(D.BIRDS).forEach((k) => { D.GOODS['egg_' + k] = { name: D.BIRDS[k].egg, icon: '🥚', sell: D.BIRDS[k].sell, eat: 8, bird: k }; });
   // Three grades of fleece for every breed. Meadow keeps the names from the first version, so old bags still work.
   D.GRADES = [{ key: '', label: '', mul: 1 }, { key: 'fine', label: 'Fine ', mul: 2.44 }, { key: 'super', label: 'Super ', mul: 5.33 }];
   D.woolId = (breed, grade) => (breed === 'meadow' ? ['wool', 'finewool', 'superwool'][grade] : 'wool_' + breed + ['', '_fine', '_super'][grade]);
@@ -203,6 +237,7 @@
     trough: { name: 'Feeding Trough', icon: '🌾', level: 2, cost: { wood: 15, stone: 5 }, r: 1.0, holds: 30, note: 'Fill it with fodder. It feeds the penned sheep on this world every day.' },
     lantern: { name: 'Lantern', icon: '🏮', level: 1, cost: { wood: 4, stone: 2 }, r: 0.5, note: 'A warm light for the evenings.' },
     pad: { name: 'Star Pad', icon: '🌟', level: 5, cost: { stone: 25, crystal: 6 }, r: 1.5, one: true, note: 'Step on it to fly straight to any other Star Pad.' },
+    coop: { name: 'Chicken Coop', icon: '🐔', level: 1, cost: { wood: 40, stone: 15, money: 400 }, r: 2.0, only: true, note: 'Two chicks come with it. Step inside, and the day slows way down.' },
     flowerbed: { name: 'Flower Bed', icon: '🌷', level: 2, cost: { wood: 3, produce: 2 }, r: 0.8, note: 'Pretty, and bees like it.' },
     hive: { name: 'Beehive', icon: '🍯', level: 7, cost: { wood: 20, crystal: 3 }, r: 0.7, days: 3, note: 'Makes a jar of honey every 3 days.' },
     shed: { name: 'Shearing Shed', icon: '🏚️', level: 10, cost: { wood: 60, stone: 40, crystal: 8 }, r: 2.2, one: true, note: 'Shears every ready sheep on this world overnight and puts the wool in your chest.' },
@@ -352,6 +387,7 @@
     cowboy: { name: 'Dune Hat', badge: 'worlds4' },
     antennae: { name: 'Bee Antennae', badge: 'honey10' },
     mushroom: { name: 'Mushroom Cap', badge: 'fish12' },
+    chick: { name: 'Chick Hat', badge: 'birds6' },
     crystal: { name: 'Crystal Crown', badge: 'breeds12' },
     halo: { name: 'Comet Halo', comet: 1800 },
     star: { name: 'Star Crown', badge: 'ending' }
@@ -383,6 +419,10 @@
     { id: 'fetch30', name: 'Good Throw', note: 'Play fetch 30 times', n: 30, stat: 'fetched', money: 600 },
     { id: 'dug10', name: 'Nose for Treasure', note: 'Let your dog dig up 10 presents', n: 10, stat: 'dug', dust: 30 },
     { id: 'herded40', name: 'Sheepdog Trials', note: 'Have your dog round up 40 sheep', n: 40, stat: 'herded', dust: 40 },
+    { id: 'hatch10', name: 'Warm Hands', note: 'Hatch 10 eggs', n: 10, stat: 'hatched', dust: 30 },
+    { id: 'birds6', name: 'Full House', note: 'Raise 6 kinds of coop animals', n: 6, count: 'birds', dust: 50, hat: 'chick' },
+    { id: 'birds12', name: 'Birds of Every World', note: 'Raise all 12 kinds of coop animals', n: 12, count: 'birds', dust: 120 },
+    { id: 'eggs100', name: 'Egg Basket', note: 'Collect 100 eggs', n: 100, stat: 'eggs', money: 2500 },
     { id: 'orders20', name: 'Good Neighbour', note: 'Fill 20 market orders', n: 20, stat: 'orders', money: 3000 },
     { id: 'derby3', name: 'Derby Star', note: 'Win gold in 3 star runs', n: 3, count: 'golds', dust: 60 },
     { id: 'rich', name: 'Star Tycoon', note: 'Earn 100,000 coins in all', n: 100000, stat: 'earned', dust: 80 },

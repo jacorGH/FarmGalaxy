@@ -169,7 +169,7 @@
     outlineSee = outline(true);
   // Only tall things get the window. Sheep and crops never hide you for long.
   const TALL =
-    /^(tree_|house|shop_|shrine$|shed|windmill$|beacon$|board|runpost|fountain|lamppost|cloud|rock_|c_appletree|c_citrustree|crate|barrel|altar|lantern|hive)/;
+    /^(tree_|house|shop_|shrine$|shed|windmill$|beacon$|board|runpost|fountain|lamppost|cloud|rock_|c_appletree|c_citrustree|crate|barrel|altar|lantern|hive|coop$|coop_lamp|coop_clock|coop_door)/;
 
   // ---------- the renderer ----------
   G.init = function (canvas) {

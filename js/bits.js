@@ -16,6 +16,7 @@
 
   // Where today's stardust is on a world: the same for everyone, all day.
   function lay(w) {
+    if (w.kind === 'inside') return [];
     const r = rng(hash(w.id) + S.day * 104729),
       out = [],
       groups = w.kind === 'world' ? 2 + Math.round(w.r / 9) : 1;

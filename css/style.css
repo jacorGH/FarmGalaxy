@@ -97,7 +97,7 @@ input {
   display: inline-block;
   width: 1.6em;
   height: 1.6em;
-  background: url('../art/icons.webp?v=2.1.1') no-repeat 0 0;
+  background: url('../art/icons.webp?v=2.2.0') no-repeat 0 0;
   vertical-align: middle;
   flex: none;
   font-style: normal;
@@ -367,6 +367,48 @@ input {
 }
 #p-pips i.on {
   background: #8df08a;
+}
+#slow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    600 13px/1 Fredoka,
+    sans-serif;
+  color: #ffe08a;
+}
+#slow[hidden] {
+  display: none;
+}
+#slow .ic {
+  width: 20px;
+  height: 20px;
+}
+#p-pips:empty {
+  display: none;
+}
+/* an egg-shaped hole that closes and opens as you go in and out of the coop */
+#eggwipe {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+#eggwipe i {
+  width: 170vmax;
+  height: 215vmax;
+  flex: none;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow: 0 0 0 200vmax #1c0f33;
+  transition:
+    width 0.38s ease-in,
+    height 0.38s ease-in;
+}
+#eggwipe.shut i {
+  width: 0;
+  height: 0;
 }
 #p-pips i.now {
   background: var(--gold);

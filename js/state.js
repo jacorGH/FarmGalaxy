@@ -5,6 +5,8 @@
     W = GF.worlds,
     { clamp } = GF;
 
+  // laid and warm: eggs in the nests and in the warm nest · got: the day you emptied each world's nest · seen: kinds you have raised
+  GF.coopBlank = () => ({ built: 0, birds: [], laid: [], warm: [], hay: 0, size: 0, next: 1, got: {}, seen: {} });
   GF.newState = () => ({
     v: 13,
     day: 1,
@@ -49,6 +51,7 @@
     intro: false,
     tips: {},
     pets: [],
+    coop: GF.coopBlank(),
     name: '',
     wish: ''
   });
@@ -203,6 +206,8 @@
         return S.awake ? 1 : 0;
       case 'fleeces':
         return Object.keys(S.ewe).length;
+      case 'birds':
+        return Object.keys(S.coop.seen).length;
       case 'bestpets':
         return S.pets.filter((p) => p.love >= 100).length;
       case 'penned':

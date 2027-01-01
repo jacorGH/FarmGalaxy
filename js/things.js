@@ -26,6 +26,9 @@
     fence: { size: 0.45, h: 0.5, pr: 0.7 },
     sheep: { size: 0.7, h: 0.75, pr: 0.95 },
     pet: { size: 0.6, h: 0.55, pr: 0.8 },
+    bird: { size: 0.4, h: 0.4, pr: 0.62 },
+    nest: { size: 0.5, h: 0.3, pr: 0.85 },
+    fit: { size: 0.8, h: 0.5, pr: 0.9 },
     build: { size: 0.6, solid: 0.4, h: 0.6, pr: 0.9 },
     house: { size: 2.4, solid: 1.95, h: 1.4, pr: 2.1 },
     crate: { size: 1.1, solid: 0.95, h: 0.7, pr: 1.15 },
@@ -41,7 +44,7 @@
   };
   T.KIND = KIND;
   // Animals walk about, so they never count as being in the way, and they draw themselves.
-  T.roams = (e) => e.type === 'sheep' || e.type === 'pet';
+  T.roams = (e) => e.type === 'sheep' || e.type === 'pet' || e.type === 'bird';
 
   // ---------- placing and removing ----------
   // o: { yaw or q, s, lift, id, pop, ...anything else the thing remembers }
@@ -62,7 +65,7 @@
       e.size = D.BUILDS[o.kind].r;
       e.solid = o.kind === 'pad' ? 0 : e.size * 0.72;
       e.pr = Math.max(0.9, e.size);
-      if (o.kind === 'shed' || o.kind === 'windmill') e.ph = 1.4;
+      if (o.kind === 'shed' || o.kind === 'windmill' || o.kind === 'coop') e.ph = 1.4;
     }
     T.seat(e);
     e.born = o.pop ? U.uTime.value : -99;
@@ -477,6 +480,7 @@
     T.add(cw, 'deco', T.step(cw, cd, 3.4, 1.7), { m: 'sacks', yaw: 1, pr: 0.01 });
     T.add(cw, 'deco', T.step(cw, cd, 4.6, 1.6), { m: 'barrel', yaw: 1, pr: 0.01 });
     T.add(cw, 'deco', T.step(cw, cd, 1.9, 1.9), { m: 'lamppost', solid: 0.25, pr: 0.01, light: 2.9 });
+    GF.coop.layout();
     T.fixing = 0;
   };
 
@@ -638,6 +642,10 @@
         break;
       case 'folk':
         GF.folk && GF.folk.draw(e, t);
+        break;
+      case 'fit':
+      case 'nest':
+        GF.coop.drawThing(e, t, _p, q, s);
         break;
       case 'deco':
       case 'board':

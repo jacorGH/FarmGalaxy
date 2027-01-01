@@ -72,7 +72,7 @@
     } catch (e) {
       oops(e);
       if (part === GF.fishing) part.on = part.back = part.show = null;
-      if (part === GF.pets) part.dirty = true;
+      if (part === GF.pets || part === GF.coop) part.dirty = true;
     }
   };
 
@@ -84,7 +84,7 @@
     U.uTime.value += dt;
     if (!GF.paused()) {
       const was = S.time;
-      S.time += ((dt * TAU) / D.DAY_SECONDS) * ((GF.net.guest ? GF.net.slow : GF.calm()) ? D.CALM.day : 1); // the owner sets the pace
+      S.time += ((dt * TAU) / D.DAY_SECONDS) * GF.clockRate(); // slower with Fast pace off, and much slower inside the coop
       if (!GF.net.guest) {
         const at = (h) => was < h && S.time >= h;
         if (at(Math.PI * 1.5)) GF.toast('It is getting late. A full sleep needs an early night.', 'sleep');
@@ -112,6 +112,7 @@
     P.update(dt);
     safe(GF.sheep, 'update', dt);
     safe(GF.pets, 'update', dt);
+    safe(GF.coop, 'update', dt);
     safe(GF.fishing, 'update', dt);
     if (!P.cam.title) {
       safe(GF.bits, 'update', dt);
@@ -149,10 +150,12 @@
     P.camera(dt);
     P.findTarget(dt);
     const w = P.w,
-      title = P.cam.title;
+      title = P.cam.title,
+      inside = !title && w.kind === 'inside';
+    w.found = w.found || inside;
     if (w.kind === 'world') air.set(w.cols.air);
     GF.sky.update({
-      time: title ? 0.62 : S.time,
+      time: title ? 0.62 : inside ? GF.coop.sunTime() : S.time,
       up: title ? title.y : P.up,
       focus: title ? _f.copy(W.by.home.pos).addScaledVector(title.y, 12) : P.pos,
       dt,
@@ -169,6 +172,7 @@
       dusk: !title && w.def.dusk && !P.leap,
       world: w
     });
+    if (inside) GF.coop.light(dt);
     U.uSee.value.set(
       P.pos.x + P.up.x * 1.1,
       P.pos.y + P.up.y * 1.1,
@@ -182,6 +186,7 @@
     T.glow(w, dt);
     safe(GF.sheep, 'draw');
     safe(GF.pets, 'draw');
+    safe(GF.coop, 'draw');
     P.draw();
     safe(GF.net, 'draw');
     if (!title) safe(GF.fishing, 'draw');
@@ -203,7 +208,7 @@
           .lerp(new V3(0, 1, 0.3), 0.4)
           .normalize(),
         [x, z] = GF.tangents(y);
-      GF.spot = GF.spot || { w: P.w, d: P.dir.clone(), l: P.look.clone() };
+      GF.spot = GF.spot || (GF.coop.inside() && GF.coop.outside()) || { w: P.w, d: P.dir.clone(), l: P.look.clone() };
       P.leap = null;
       GF.market.stopRun();
       UI.close();

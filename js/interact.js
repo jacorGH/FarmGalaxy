@@ -273,11 +273,17 @@
           return direct || t === 'hammer' ? job('fence', 'Take down', () => act.call('unfence', { id: e.id })) : null;
         return null;
       case 'build':
+        if (e.kind === 'coop' && !(t === 'hammer' && direct)) return job('b_coop', 'Go in', GF.coop.enter);
         if (e.kind === 'pad') return job('pad', 'Star Pad', () => GF.panels.open('pads', e.id));
         if (t === 'hammer' && direct)
           return job('hammer', 'Take down', () =>
-            GF.ui.ask(`Take down this ${D.BUILDS[e.kind].name}?`, 'Half the materials come back.', 'Take down', () =>
-              act.call('demolish', { id: e.id })
+            GF.ui.ask(
+              `Take down this ${D.BUILDS[e.kind].name}?`,
+              e.kind === 'coop'
+                ? 'Everything it cost comes back, and the animals wait inside until you build it somewhere else.'
+                : 'Half the materials come back.',
+              'Take down',
+              () => act.call('demolish', { id: e.id })
             )
           );
         if (e.kind === 'trough') return job('fodder', 'Fill', () => act.call('fillTrough', { id: e.id }));
@@ -301,6 +307,10 @@
           return job('fodder', 'Feed', () => act.call('feed', { id: e.id }));
         return job('lamb', e.name, () => GF.ui.sheepRing(e));
       }
+      case 'bird':
+      case 'nest':
+      case 'fit':
+        return GF.coop.offer(e, direct, job);
       case 'pet': {
         if (e.stray) return job('dogface_' + D.PETS.dog.first, 'Say hello', () => GF.panels.open('adopt'));
         const p = GF.pets.info(e);
@@ -319,7 +329,7 @@
   // Water near your feet, for filling the can and fishing.
   I.waterNear = function () {
     const w = P.w;
-    if (P.leap) return null;
+    if (P.leap || w.kind === 'inside') return null;
     for (let i = 0; i < 9; i++) {
       const d = i === 0 ? P.dir : T.step(w, P.dir, i * 0.785, 1.7),
         wt = w.waterAt(d);
@@ -360,6 +370,8 @@
       else if (l === 'Plant') s += t === 'seed' ? -0.6 : 1.4;
       else if (l === 'Water') s += t === 'water' ? -0.8 : t === 'seed' || t === 'hoe' ? 1.6 : 0;
       else if (e.type === 'pet') s += e.stray ? -1 : 2.6;
+      else if (e.type === 'nest' || l === 'Hatch') s -= 1;
+      else if (e.type === 'bird') s += w.kind === 'inside' ? 0.7 : 2.4;
       else if (l === 'Pet' || (e.type === 'sheep' && l === e.name)) s += 1.3;
       else if (e.type === 'prop' || e.type === 'weed')
         s += t === 'hammer' ? -0.8 : t === 'hoe' || t === 'seed' || t === 'fence' || t === 'build' ? 2.2 : 0.3;
@@ -468,7 +480,8 @@
     }
     if (!GF.sheep.carried) {
       let e = T.pick(r, w, P.pos, REACH);
-      if (e && e.type === 'pet' && !e.stray && S.tool !== 'hand') e = T.pick(r, w, P.pos, REACH, (x) => x.type === 'pet') || e; // with a tool in hand, work comes first
+      if (e && ((e.type === 'pet' && !e.stray) || (e.type === 'bird' && w.kind !== 'inside')) && S.tool !== 'hand')
+        e = T.pick(r, w, P.pos, REACH, (x) => x.type === 'pet' || x.type === 'bird') || e; // with a tool in hand, work comes first
       if (e) {
         const o = I.offer(e, true);
         if (o) {
@@ -489,6 +502,7 @@
       }
       const wt = w.waterAt(d),
         t = S.tool;
+      if (wt && w.kind === 'inside') return w.ripple(wt.body, w.ground(d));
       if (wt && !wt.lava) {
         if (t === 'water') J.refill(wt.body);
         else if (t === 'rod' || S.tools.rod !== false) J.fish(wt.body, d);
@@ -553,6 +567,7 @@
     altar: 2.5,
     shed: 4.7,
     windmill: 5.2,
+    coop: 5.0,
     folk: 2.75,
     chest: 1.9,
     crate: 2.2,

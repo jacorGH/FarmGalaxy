@@ -311,6 +311,9 @@
           : ''
       );
     }
+    const slow = $('slow'),
+      now = GF.coop.slowNow();
+    if (slow.hidden === now) slow.hidden = !now;
     const q = GF.quests.current();
     if (q) {
       $('quest').hidden = false;
@@ -426,7 +429,7 @@
   function hint() {
     const h = GF.quests.hint(),
       el = $('hint');
-    if (!h || P.leap || UI.sheetOpen() || P.busy || GF.fishing.on || GF.fishing.show) {
+    if (!h || P.leap || P.w.kind === 'inside' || UI.sheetOpen() || P.busy || GF.fishing.on || GF.fishing.show) {
       if (!el.hidden) el.hidden = true;
       return;
     }

@@ -98,7 +98,7 @@
         : row(
             picked,
             names(picked),
-            `${picked === 'fodder' ? 'Food for sheep. ' : ''}Sells for ${fmt(D.item(picked).sell)}c in the crate${D.item(picked).eat ? `. Eat for ${D.item(picked).eat} energy` : ''}`,
+            `${picked === 'fodder' ? 'Food for sheep, and for the coop. ' : D.GOODS[picked] && D.GOODS[picked].bird ? 'Keep one in the warm nest to hatch it. ' : ''}Sells for ${fmt(D.item(picked).sell)}c in the crate${D.item(picked).eat ? `. Eat for ${D.item(picked).eat} energy` : ''}`,
             D.item(picked).eat ? btn('Eat', 'eat', picked) : picked === 'fodder' ? btn('Feed flock', 'feedall') : ''
           ));
     UI.sheet({
@@ -106,7 +106,7 @@
       title: 'Bag',
       icon: 'bag',
       chips: purse(),
-      html: `${row('energy', `Energy ${Math.round(S.stam)} of ${GF.maxStam()}`, 'Digging, watering, chopping and fishing use energy. Sleep or eat to get it back.')}<h4>Materials</h4><div class="grid">${mats}</div><h4>Crops, wool and fish</h4>${ids.length ? `<div class="grid">${ids.map((id) => `<button class="cell${picked === id ? ' on' : ''}" data-do="pick" data-a="${id}">${ic(id)}<span class="n">${S.bag[id]}</span>${names(id)}</button>`).join('')}</div>` : '<p class="p">Empty for now. Harvest something!</p>'}${sel || ''}`
+      html: `${row('energy', `Energy ${Math.round(S.stam)} of ${GF.maxStam()}`, 'Digging, watering, chopping and fishing use energy. Sleep or eat to get it back.')}<h4>Materials</h4><div class="grid">${mats}</div><h4>Crops, wool, eggs and fish</h4>${ids.length ? `<div class="grid">${ids.map((id) => `<button class="cell${picked === id ? ' on' : ''}" data-do="pick" data-a="${id}">${ic(id)}<span class="n">${S.bag[id]}</span>${names(id)}</button>`).join('')}</div>` : '<p class="p">Empty for now. Harvest something!</p>'}${sel || ''}`
     });
   };
   DO.pick = (id) => {
@@ -488,7 +488,8 @@
         .join(
           ''
         )}<p class="p">${plural(l.length, 'sheep', 'sheep')} across the galaxy. ${l.filter((e) => e.has).length} ready to shear, ${l.filter((e) => e.penned).length} in pens.</p>${hungry ? btn(`Feed ${plural(hungry, 'sheep', 'sheep')} (${S.bag.fodder || 0} fodder)`, 'feedall2', undefined, 'wide', !(S.bag.fodder > 0)) : ''}<div style="height:10px"></div>${l.map((e) => `<button class="row" data-do="open" data-a="sheep:${e.id}">${ic('sheep_' + e.breed)}<div class="t"><b>${esc(e.name)}</b> <span class="hearts">${UI.hearts(e)}</span><small>${esc(e.w.name)}. ${esc(GF.sheep.status(e))}</small></div></button>`).join('')}`;
-    } else
+    } else if (tab === 'coop') h = coopTab();
+    else
       h = `<p class="p">${GF.count('wild')} of 12 wild breeds, ${GF.count('mixed')} of 6 cross-breeds. Pet a sheep to meet its breed.</p><div class="grid">${Object.keys(
         D.BREEDS
       )
@@ -505,13 +506,126 @@
       title: 'Flockbook',
       icon: 'book',
       tabs: [
-        ['flock:mine', 'My flock'],
+        ['flock:mine', 'Sheep'],
+        ['flock:coop', 'Coop'],
         ['flock:breeds', 'Breeds']
       ],
       tab: 'flock:' + tab,
       html: h,
       back: fromMenu('flock')
     });
+  };
+  // ---------- the coop ----------
+  const birdRow = (b) =>
+    `<button class="row" data-do="open" data-a="bird:${b.id}">${ic(GF.coop.icon(b))}<div class="t"><b>${esc(b.n)}</b> <span class="hearts">${UI.hearts(b)}</span><small>${esc(GF.coop.look(b))}. ${GF.coop.status(b)}.</small></div></button>`;
+  function coopTab() {
+    const c = S.coop,
+      kinds = Object.keys(D.BIRDS);
+    if (!c.built && !GF.coop.ent())
+      return `<div class="big">${ic('b_coop')}</div><p class="p" style="text-align:center">Build a Chicken Coop with the Build tool. Two chicks come with it, and inside, the day goes by ${D.COOP.slow} times slower.</p>${costs(D.BUILDS.coop.cost)}`;
+    const grow = D.COOP.grow[c.size + 1],
+      hungry = c.birds.filter((b) => b.fed !== S.day).length;
+    return `<p class="p">${plural(c.birds.length, 'animal')} at home, with room for ${GF.coop.room()}. Everyone who has breakfast lays an egg for the next morning.</p>${row('fodder', `Feeder: ${c.hay} of ${D.COOP.holds}`, hungry ? `${hungry} still waiting for breakfast` : 'Each animal eats one fodder a day', btn('Fill', 'coopfeed', undefined, 'sm', !(S.bag.fodder > 0) || c.hay >= D.COOP.holds), hungry ? '' : 'good')}${row('egg_hen', c.laid.length ? `${plural(c.laid.length, 'egg')} to collect` : 'No eggs in the nests', '', c.laid.length ? btn('Collect', 'coopeggs', undefined, 'sm gold') : '')}${row('x_nest', 'Warm nest', c.warm.length ? c.warm.map((x) => (x.d > 0 ? `${D.BIRDS[x.k].egg}: ${plural(x.d, 'day')}` : `<b>${D.BIRDS[x.k].egg}: ready!</b>`)).join(', ') : 'Put an egg in to hatch it', btn('Open', 'open', 'warm', 'sm'))}${grow && !guest() ? `<div class="row">${ic('b_coop')}<div class="t"><b>Room for ${D.COOP.room[c.size + 1]}</b>${costs(grow)}</div>${btn('Build', 'coopgrow', undefined, 'sm', !GF.canPay(grow))}</div>` : ''}<h4>Who lives here</h4>${c.birds.map(birdRow).join('')}<h4>Every kind: ${GF.count('birds')} of ${kinds.length}</h4><p class="p">Each world has a nest with an egg, once it has water. A new one appears ${D.COOP.nest} days after you take it.</p><div class="grid">${kinds
+      .map((k) => {
+        const b = D.BIRDS[k],
+          on = c.seen[k],
+          w = W.by[b.world];
+        return `<div class="cell${on ? '' : ' off'}">${ic('bird_' + k, on ? '' : 'unknown')}${on ? `<b>${b.name}</b><span style="opacity:.7">${b.sell}c an egg</span>` : `<span style="opacity:.7">${w.found ? 'From ' + esc(w.name) : 'Somewhere out there'}</span>`}</div>`;
+      })
+      .join('')}</div>`;
+  }
+  DO.coopfeed = () => (act.call('fillFeeder', {}), PN.again());
+  DO.coopeggs = () => (act.call('takeAllEggs', {}), PN.again());
+  DO.coopgrow = () => (act.call('growCoop', {}), PN.again());
+  PN.warm = function () {
+    const c = S.coop,
+      eggs = Object.keys(D.BIRDS).filter((k) => S.bag['egg_' + k]),
+      full = c.warm.length >= D.COOP.warm;
+    UI.sheet({
+      id: 'warm',
+      title: 'Warm nest',
+      icon: 'x_nest',
+      html: `<p class="p">An egg kept warm hatches in ${plural(D.COOP.hatch, 'day')}. There is room for ${D.COOP.warm} at a time.</p>${c.warm
+        .map((x, i) =>
+          row(
+            'egg_' + x.k,
+            D.BIRDS[x.k].egg,
+            x.d > 0 ? `Hatches in ${plural(x.d, 'day')}` : 'It is wobbling!',
+            x.d > 0 ? '' : btn('Hatch', 'hatch', i, 'sm gold'),
+            x.d > 0 ? '' : 'gold'
+          )
+        )
+        .join(
+          ''
+        )}${GF.coop.full() ? `<p class="p">The coop is full. Make more room from the Flockbook, under Coop.</p>` : ''}<h4>Eggs in your bag</h4>${eggs.map((k) => row('egg_' + k, `${S.bag['egg_' + k]} × ${D.BIRDS[k].egg}`, c.seen[k] ? D.BIRDS[k].name : 'Who could be in there?', btn('Keep warm', 'warm', k, 'sm', full || GF.coop.full()))).join('') || '<p class="p">None yet. Collect them from the nests in here, or look for a nest on another world.</p>'}`
+    });
+  };
+  DO.warm = (k) => (act.call('warmEgg', { k }), PN.again());
+  DO.hatch = (i) => {
+    UI.close();
+    GF.coop.hatchNow(+i);
+  };
+  PN.hatched = function (id) {
+    const b = GF.coop.byId(id);
+    if (!b) return;
+    const first = S.coop.birds.filter((x) => x.k === b.k).length === 1;
+    UI.sheet({
+      id: 'hatched',
+      title: first ? 'Someone new!' : 'Hello, little one!',
+      icon: 'heart',
+      html: `<div class="big">${ic(GF.coop.icon(b))}<h3>${esc(GF.coop.look(b))}</h3></div><p class="p" style="text-align:center">${GF.coop.spec(b).blurb}</p><h4>Name</h4>${nameBox(b.n, btn('Another', 'birdother', id, 'grey'))}<div style="height:14px"></div>${btn('Welcome to the coop!', 'birdhello', id, 'wide')}`
+    });
+  };
+  DO.birdother = (id) => {
+    act.call('nameBird', { id, name: GF.coop.name() });
+    GF.sfx('tick');
+    PN.again();
+  };
+  DO.birdhello = (id) => {
+    act.call('nameBird', { id, name: typed() });
+    UI.close();
+    GF.sfx('good');
+  };
+  PN.bird = function (id) {
+    const b = GF.coop.byId(id);
+    if (!b) {
+      UI.close();
+      return;
+    }
+    const x = GF.coop.spec(b),
+      back = PN.birdBack || UI.openId() === 'flock',
+      days = S.day - b.since;
+    PN.birdBack = back;
+    UI.sheet({
+      id: 'bird',
+      title: b.n,
+      icon: 'heart',
+      html: `<div class="big">${ic(GF.coop.icon(b))}<h3>${esc(GF.coop.look(b))}</h3><span class="hearts" style="font-size:25px">${UI.hearts(b)}</span></div><p class="p" style="text-align:center">${x.blurb} ${days < 1 ? 'Hatched today.' : `With you for ${plural(days, 'day')}.`}</p>${row('heart', b.pet === S.day ? 'Petted today' : 'Would love a pet', 'Hearts grow with a pet and breakfast every day. With five, there are sometimes two eggs.', '', b.pet === S.day ? 'good' : '')}${row('fodder', b.fed === S.day ? 'Had breakfast' : 'Still hungry', `${GF.coop.status(b)}.`, '', b.fed === S.day ? 'good' : '')}${row('egg_' + b.k, x.egg, `Sells for ${x.sell} coins`)}<h4>Name</h4>${nameBox(b.n, btn('Save', 'birdname', id))}${guest() || S.coop.birds.length < 2 ? '' : `<div style="height:14px"></div>${btn('Find a new home', 'birdaway', id, 'wide grey')}`}`,
+      back: back
+        ? () => {
+            PN.birdBack = false;
+            PN.open('flock', 'coop');
+          }
+        : null,
+      onClose: () => {
+        PN.birdBack = false;
+      }
+    });
+  };
+  DO.birdname = (id) => {
+    act.call('nameBird', { id, name: typed() });
+    document.activeElement && document.activeElement.blur();
+    GF.sfx('good');
+    PN.again();
+  };
+  DO.birdaway = (id) => {
+    const b = GF.coop.byId(id);
+    UI.ask(
+      `Find a new home for ${b.n}?`,
+      `Pip knows a kind family, who will thank you with ${GF.coop.thanks(b)} coins. You will not see ${b.n} again.`,
+      'Say goodbye',
+      () => act.call('rehomeBird', { id })
+    );
   };
   DO.feedall2 = () => {
     act.call('feedAll', {});
@@ -782,6 +896,11 @@
           'seeds',
           'Growing',
           'Dig, plant, water every day, harvest when it glows and sways. Crops that miss their season wither, except on their home world.'
+        ],
+        [
+          'bird_hen',
+          'The coop',
+          'Build one with the Build tool, then go in. The day goes by 12 times slower in there. Fill the feeder with fodder, and everyone who eats lays an egg by morning. Every restored world hides a nest with an egg of its own: keep it in the warm nest until it hatches.'
         ],
         ['water', 'Water', 'Fill your can at any pond. Rain, sprinklers and the Rain Can power help later on.'],
         [
