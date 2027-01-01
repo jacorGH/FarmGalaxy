@@ -271,6 +271,7 @@
     r.setFromCamera(new THREE.Vector2((p.x / window.innerWidth) * 2 - 1, -(p.y / window.innerHeight) * 2 + 1), G.camera);
     const e = GF.things.pick(r.ray, P.w, P.pos, 9);
     if (e && e.type === 'sheep') UI.sheepRing(e);
+    else if (e && e.type === 'build') UI.buildRing(e);
     else if (e && e.type === 'pet' && !e.stray && !GF.net.guest) UI.petRing(e);
     else UI.toolRing(p.x, p.y);
   }

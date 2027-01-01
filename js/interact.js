@@ -272,28 +272,13 @@
         if (t === 'fence' || t === 'hammer')
           return direct || t === 'hammer' ? job('fence', 'Take down', () => act.call('unfence', { id: e.id })) : null;
         return null;
-      case 'build':
-        if (e.kind === 'coop' && !(t === 'hammer' && direct)) return job('b_coop', 'Go in', GF.coop.enter);
-        if (e.kind === 'pad') return job('pad', 'Star Pad', () => GF.panels.open('pads', e.id));
-        if (t === 'hammer' && direct)
-          return job('hammer', 'Take down', () =>
-            GF.ui.ask(
-              `Take down this ${D.BUILDS[e.kind].name}?`,
-              e.kind === 'coop'
-                ? 'Everything it cost comes back, and the animals wait inside until you build it somewhere else.'
-                : 'Half the materials come back.',
-              'Take down',
-              () => act.call('demolish', { id: e.id })
-            )
-          );
-        if (e.kind === 'trough') return job('fodder', 'Fill', () => act.call('fillTrough', { id: e.id }));
-        if (e.kind === 'hive')
-          return e.honey
-            ? job('honey', 'Collect', () => act.call('takeHoney', { id: e.id }))
-            : direct
-              ? job('honey', '', () => GF.toast('The bees are still busy.', 'honey'))
-              : null;
-        return direct ? job('build', '', () => GF.toast(D.BUILDS[e.kind].note, 'build')) : null;
+      case 'build': {
+        // tapped with the hammer or the Build tool in hand, or when it has no other use: move it, or take it back
+        const ring = () => job('b_' + e.kind, D.BUILDS[e.kind].name, () => GF.ui.buildRing(e));
+        if (direct && (t === 'hammer' || t === 'build')) return ring();
+        const use = I.use(e);
+        return use ? job(use.icon, use.label, use.go) : direct ? ring() : null;
+      }
       case 'sheep': {
         // Never shears unless the shears are in your hand: shearing has a button of its own (see I.alt).
         const own = (k) => S.tools[k] !== false;
@@ -324,6 +309,54 @@
       default:
         return null;
     }
+  };
+
+  // What something you built does when you use it.
+  I.use = function (e) {
+    switch (e.kind) {
+      case 'coop':
+        return { icon: 'b_coop', label: 'Go in', go: GF.coop.enter };
+      case 'pad':
+        return { icon: 'pad', label: 'Star Pad', go: () => GF.panels.open('pads', e.id) };
+      case 'trough':
+        return { icon: 'fodder', label: 'Fill', go: () => act.call('fillTrough', { id: e.id }) };
+      case 'hive':
+        return e.honey ? { icon: 'honey', label: 'Collect', go: () => act.call('takeHoney', { id: e.id }) } : null;
+      default:
+        return null;
+    }
+  };
+  // Taking back what you built. x is the thing itself, or { kind: 'pond', w, pond } for a pond you dug.
+  J.takeBack = function (x, move) {
+    swing('hammer');
+    if (move) S.build = x.kind;
+    if (x.pond) act.call('unpond', { w: x.w.id, d: x.pond.dir.toArray(), move: !!move });
+    else act.call('demolish', { id: x.id, move: !!move });
+    if (move) GF.ui.tool('build');
+  };
+  // The nearest thing you built, within reach.
+  I.builtNear = function () {
+    const w = P.w;
+    let best = null,
+      bd = 2.5;
+    if (w.kind === 'inside') return null;
+    for (const e of w.ents) {
+      if (e.type !== 'build') continue;
+      const d = e.dir.distanceTo(P.dir) * w.r - Math.max(e.solid || 0, e.size * 0.6);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    for (const p of w.ponds) {
+      if (!p.dug) continue;
+      const d = p.dir.distanceTo(P.dir) * w.r - p.r;
+      if (d < bd) {
+        bd = d;
+        best = { kind: 'pond', w, pond: p };
+      }
+    }
+    return best;
   };
 
   // Water near your feet, for filling the can and fishing.
@@ -422,6 +455,26 @@
   I.alt = function () {
     if (P.leap || P.busy || GF.fishing.on || GF.sheep.carried) return null;
     const b = I.now;
+    // the hammer and the Build tool can undo what you built
+    if (S.tool === 'build' || S.tool === 'hammer') {
+      const x = I.builtNear();
+      if (x)
+        return {
+          icon: 'hammer',
+          label: 'Reclaim',
+          e: x.pond ? null : x,
+          go: () => {
+            const k = D.BUILDS[x.kind];
+            if (k.r <= 1.2) return J.takeBack(x);
+            GF.ui.ask(
+              `Reclaim this ${k.name}?`,
+              `You get everything back: ${GF.farm.costText(x.kind)}.${x.kind === 'coop' ? ' The animals wait inside until you build it again.' : ''}`,
+              'Reclaim',
+              () => J.takeBack(x)
+            );
+          }
+        };
+    }
     if (S.tools.shears !== false) {
       let e = b && b.e && b.e.type === 'sheep' && b.e.has ? b.e : null,
         bd = 2.5;
@@ -503,6 +556,8 @@
       const wt = w.waterAt(d),
         t = S.tool;
       if (wt && w.kind === 'inside') return w.ripple(wt.body, w.ground(d));
+      if (wt && wt.body && wt.body.dug && (t === 'hammer' || t === 'build'))
+        return GF.ui.buildRing({ kind: 'pond', w, pond: wt.body });
       if (wt && !wt.lava) {
         if (t === 'water') J.refill(wt.body);
         else if (t === 'rod' || S.tools.rod !== false) J.fish(wt.body, d);
@@ -586,8 +641,9 @@
         GF.stand(dir, _u, _q);
         G.put('ring', w.ground(dir, 0.12 + (h || 0)), _q.multiply(flat), r * (1 + Math.sin(t * 5) * 0.04), c);
       };
-    // the sheep the small button is for, when it is not the same one
-    if (o && o.e && o.e.w === w && !(b && b.e === o.e)) ring(o.e.dir, 0.95, PALE);
+    // what the small button is for, when it is not the same thing
+    if (o && o.e && o.e.w === w && !(b && b.e === o.e))
+      ring(o.e.dir, o.e.type === 'build' ? Math.max(0.8, o.e.size * 1.1) : 0.95, PALE);
     if (!b) return;
     if (b.dir) {
       if (b.ghost === 'fence' && !b.bad) G.put('fence', w.ground(b.dir, 0.05 + Math.sin(t * 5) * 0.03), b.q, 0.98);

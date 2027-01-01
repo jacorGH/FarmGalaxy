@@ -182,7 +182,24 @@
       return f;
     }
 
+    // Lets the land go back to its own shape once a big building is gone.
+    dropFlat(dir) {
+      const i = this.flats.findIndex((f) => f.dir.distanceTo(dir) < 0.004);
+      if (i >= 0) this.flats.splice(i, 1);
+      return i >= 0;
+    }
+
     // ---------- water ----------
+    // Fills in a pond you dug.
+    dropPond(p) {
+      const i = this.ponds.indexOf(p);
+      if (i < 0) return;
+      this.ponds.splice(i, 1);
+      if (!p.mesh) return;
+      this.group.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.mesh.material.dispose();
+    }
     // Digs a basin. It sits below the land around it, so the shoreline is where the ground really meets the water.
     addPond(dir, r, o) {
       o = o || {};

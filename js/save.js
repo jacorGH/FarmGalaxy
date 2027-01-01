@@ -298,9 +298,13 @@
     w.matured = o.m;
     w.found = !!o.f;
     w.seeded = !!o.sd;
-    const more = (o.po || []).slice(w.ponds.length);
+    const po = o.po || [],
+      at = (p) => new V3(...p.d),
+      gone = w.ponds.filter((p) => p.dug && !po.some((x) => at(x).distanceTo(p.dir) < 0.01)),
+      more = po.filter((x) => !w.ponds.some((p) => at(x).distanceTo(p.dir) < 0.01));
+    gone.forEach((p) => GF.farm.fillIn(w, p));
     more.forEach((p) => w.addPond(new V3(...p.d), p.r, { dug: !!p.g, seed: p.s, fill: 0 }));
-    let land = more.length > 0;
+    let land = more.length + gone.length > 0;
     const seen = new Set();
     o.e.forEach((x) => {
       seen.add(x.i);
@@ -355,7 +359,10 @@
         });
     });
     w.ents.slice().forEach((e) => {
-      if (PACK[e.type] && !(e.type === 'deco' && !e.scenery) && !seen.has(e.id) && e !== GF.sheep.carried) T.remove(e);
+      if (PACK[e.type] && !(e.type === 'deco' && !e.scenery) && !seen.has(e.id) && e !== GF.sheep.carried) {
+        T.remove(e);
+        if (e.type === 'build' && w.dropFlat(e.dir)) land = true;
+      }
     });
     if (land) {
       w.reshape();

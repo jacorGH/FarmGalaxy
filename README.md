@@ -19,7 +19,7 @@ Somewhere past the edge of the map, somebody very large is fast asleep. It might
 - Learn 10 star powers, from double jumps to a woolly glider
 - Fish right in the water: spot a shadow, cast near it, and pull when the bobber goes under. There are 16 kinds
 - Win star runs, fill orders, earn 32 badges and try on hats
-- Build sprinklers, beehives, windmills, Star Pads and more
+- Build sprinklers, beehives, windmills, Star Pads and more, and move or reclaim anything you built
 - Farm together with a friend over the internet
 - Play fast, or turn off Fast pace in Settings for slower running, slower leaps and longer days
 
@@ -61,7 +61,7 @@ There is nothing to build or install. `index.html` loads the files below in orde
 | `js/save.js` | Saving, backups, and bringing over farms from version 1 |
 | `art/`, `fonts/`, `icons/`, `lib/` | Menu pictures, lettering, app icons, and the two libraries the game uses |
 
-When you change a file, change `?v=2.2.0` to a new number everywhere in `index.html`, so phones fetch the new copy.
+When you change a file, change `?v=2.2.1` to a new number everywhere in `index.html`, so phones fetch the new copy.
 
 Add `?dev=1` to the address for testing tools (skip days, add coins, jump to the ending). Add `?reset=1` to erase the farm on that phone.
 

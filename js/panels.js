@@ -902,6 +902,11 @@
           'The coop',
           'Build one with the Build tool, then go in. The day goes by 12 times slower in there. Fill the feeder with fodder, and everyone who eats lays an egg by morning. Every restored world hides a nest with an egg of its own: keep it in the warm nest until it hatches.'
         ],
+        [
+          'build',
+          'Building',
+          'Pick the Build tool, choose something and press Build. Changed your mind? With the Build tool or the hammer in hand, tap what you built to move it or reclaim it. You get everything back.'
+        ],
         ['water', 'Water', 'Fill your can at any pond. Rain, sprinklers and the Rain Can power help later on.'],
         [
           'rod',

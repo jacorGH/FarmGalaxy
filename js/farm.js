@@ -607,24 +607,70 @@
     W.trimCover();
     GF.sync();
   };
-  act.demolish = function ({ id }) {
-    const e = get(id);
-    if (!e || e.type !== 'build') return;
-    const c = D.BUILDS[e.kind].cost,
-      all = e.kind === 'coop'; // so you can move it
-    ['wood', 'stone', 'crystal'].forEach((k) => {
-      if (c[k]) S.inv[k] += Math.floor(c[k] / (all ? 1 : 2));
+  // Everything you build can be taken back, and all of it is returned: put down by accident, or in the wrong place.
+  const cheapest = () =>
+    Object.keys(D.CROPS)
+      .filter((id) => !D.CROPS[id].yields && D.CROPS[id].sell)
+      .sort((a, b) => D.CROPS[a].sell - D.CROPS[b].sell)[0];
+  const giveBack = (c) =>
+    Object.keys(c).forEach((k) => {
+      if (k === 'money') S.money += c[k];
+      else if (k === 'produce') GF.add(cheapest(), c[k]);
+      else S.inv[k] += c[k];
     });
-    if (all) S.money += c.money;
-    if (e.hay) GF.add('fodder', e.hay);
-    T.remove(e);
+  F.costText = (k) => {
+    const c = D.BUILDS[k].cost;
+    return Object.keys(c)
+      .map((i) => `${GF.fmt(c[i])} ${GF.costNames[i]}`)
+      .join(', ');
+  };
+  const returned = (k, move) => {
     GF.sfx('break');
     GF.toast(
-      all ? 'Everything came back. Build it again wherever you like.' : 'Taken down. Half the materials came back.',
-      'build'
+      move
+        ? `Stand where you want the ${D.BUILDS[k].name}, then press Build.`
+        : k === 'coop'
+          ? 'Everything came back. The animals wait inside until you build it again.'
+          : `${D.BUILDS[k].name} reclaimed: ${F.costText(k)}.`,
+      'b_' + k
     );
     W.trimCover();
     GF.sync();
+  };
+  act.demolish = function ({ id, move }) {
+    const e = get(id);
+    if (!e || e.type !== 'build') return;
+    giveBack(D.BUILDS[e.kind].cost);
+    if (e.hay) GF.add('fodder', e.hay);
+    if (e.honey) {
+      GF.add('honey', e.honey);
+      GF.track('honey', e.honey);
+    }
+    const w = e.w;
+    T.remove(e);
+    if (w.dropFlat(e.dir)) F.reland(w);
+    returned(e.kind, move);
+  };
+  // The ground changed shape: everything on it settles again.
+  F.reland = function (w) {
+    w.reshape();
+    T.reseat(w);
+    if (W.coverWorld() === w) W.makeCover(w);
+  };
+  // Ponds you dug are part of the land, not things standing on it, so they are found by where they are.
+  F.dugPond = (w, dir) => w.ponds.find((p) => p.dug && p.dir.distanceTo(dir) < 0.01);
+  F.fillIn = function (w, p) {
+    if (GF.fishing.on && GF.fishing.on.b === p) GF.fishing.stop();
+    w.dropPond(p);
+  };
+  act.unpond = function ({ w: wid, d, move }) {
+    const w = W.by[wid],
+      p = w && F.dugPond(w, new V3(...d));
+    if (!p) return;
+    giveBack(D.BUILDS.pond.cost);
+    F.fillIn(w, p);
+    F.reland(w);
+    returned('pond', move);
   };
   act.fillTrough = function ({ id }) {
     const e = get(id);

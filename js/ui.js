@@ -372,6 +372,10 @@
     if (c) {
       putIcon(al.firstElementChild, c.icon);
       set(al.lastElementChild, esc(c.label));
+      if (c.label === 'Reclaim')
+        UI.once('takeback', () =>
+          GF.toast('Put it down by accident? The small Reclaim button gives you everything back.', 'hammer')
+        );
       if (c.label === 'Shear') UI.once('shear', () => GF.toast('The green button pets. The small one shears.', 'shears'));
     }
     // jump and leap
@@ -627,6 +631,19 @@
       it.splice(Math.ceil(it.length / 2), 0, { icon: 'shears', label: 'Shear', go: () => J.shear(e) });
     GF.sheep.meet(e.breed);
     UI.ring(it, s.x, s.y, `${esc(e.name)}<small class="hearts">${hearts(e)}</small><small>${esc(GF.sheep.status(e))}</small>`);
+  };
+  // Something you built: use it, move it, or take it back.
+  UI.buildRing = function (x) {
+    const at = x.pond ? x.w.ground(x.pond.dir) : x.w.ground(x.dir, 0.9),
+      s = project(at) || { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+      J = GF.interact.jobs,
+      b = D.BUILDS[x.kind],
+      use = x.pond ? null : GF.interact.use(x),
+      it = use ? [use] : [];
+    if (GF.farm.canBuild(x.kind)) it.push({ icon: 'build', label: 'Move', go: () => J.takeBack(x, true) });
+    it.push({ icon: 'hammer', label: 'Reclaim', go: () => J.takeBack(x) });
+    if (!use) it.push({ icon: 'book', label: 'About', go: () => GF.toast(b.note, 'b_' + x.kind) });
+    UI.ring(it, s.x, s.y, `${esc(b.name)}<small>all of it comes back</small>`);
   };
   UI.petRing = function (e) {
     const s = project(e.vis.clone().addScaledVector(e.dir, 0.6)) || { x: window.innerWidth / 2, y: window.innerHeight / 2 },
